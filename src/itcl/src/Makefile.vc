@@ -1,0 +1,404 @@
+# Microsoft Developer Studio Generated NMAKE File, Format Version 4.20
+# ** DO NOT EDIT **
+
+# TARGTYPE "Win32 (x86) Static Library" 0x0104
+
+!IF "$(CFG)" == ""
+CFG=itcl - Win32 Debug
+!MESSAGE No configuration specified.  Defaulting to itcl - Win32 Debug.
+!ENDIF 
+
+!IF "$(CFG)" != "itcl - Win32 Release" && "$(CFG)" != "itcl - Win32 Debug"
+!MESSAGE Invalid configuration "$(CFG)" specified.
+!MESSAGE You can specify a configuration when running NMAKE on this makefile
+!MESSAGE by defining the macro CFG on the command line.  For example:
+!MESSAGE 
+!MESSAGE NMAKE /f "itcl.mak" CFG="itcl - Win32 Debug"
+!MESSAGE 
+!MESSAGE Possible choices for configuration are:
+!MESSAGE 
+!MESSAGE "itcl - Win32 Release" (based on "Win32 (x86) Static Library")
+!MESSAGE "itcl - Win32 Debug" (based on "Win32 (x86) Static Library")
+!MESSAGE 
+!ERROR An invalid configuration is specified.
+!ENDIF 
+
+!IF "$(OS)" == "Windows_NT"
+NULL=
+!ELSE 
+NULL=nul
+!ENDIF 
+################################################################################
+# Begin Project
+# PROP Target_Last_Scanned "itcl - Win32 Debug"
+CPP=cl.exe
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+# PROP BASE Use_MFC 0
+# PROP BASE Use_Debug_Libraries 0
+# PROP BASE Output_Dir "itcl___W"
+# PROP BASE Intermediate_Dir "itcl___W"
+# PROP BASE Target_Dir ""
+# PROP Use_MFC 0
+# PROP Use_Debug_Libraries 0
+# PROP Output_Dir "Release"
+# PROP Intermediate_Dir "Release"
+# PROP Target_Dir ""
+OUTDIR=.\Release
+INTDIR=.\Release
+
+ALL : "$(OUTDIR)\itcl.lib"
+
+CLEAN : 
+	-@erase "$(INTDIR)\itcl_class.obj"
+	-@erase "$(INTDIR)\itcl_core.obj"
+	-@erase "$(INTDIR)\itcl_methods.obj"
+	-@erase "$(INTDIR)\itcl_objects.obj"
+	-@erase "$(INTDIR)\itcl_util.obj"
+	-@erase "$(INTDIR)\itcl_vars.obj"
+	-@erase "$(OUTDIR)\itcl.lib"
+
+"$(OUTDIR)" :
+    if not exist "$(OUTDIR)/$(NULL)" mkdir "$(OUTDIR)"
+
+# ADD BASE CPP /nologo /W3 /GX /O2 /D "WIN32" /D "NDEBUG" /D "_WINDOWS" /YX /c
+# ADD CPP /nologo /G5 /MD /W3 /GX /O2 /I "..\..\tcl\generic" /D "WIN32" /D "NDEBUG" /D "_WINDOWS" /YX /c
+CPP_PROJ=/nologo /G5 /MD /W3 /GX /O2 /I "..\..\tcl\generic" /D "WIN32" /D\
+ "NDEBUG" /D "_WINDOWS" /Fp"$(INTDIR)/itcl.pch" /YX /Fo"$(INTDIR)/" /c 
+CPP_OBJS=.\Release/
+CPP_SBRS=.\.
+BSC32=bscmake.exe
+# ADD BASE BSC32 /nologo
+# ADD BSC32 /nologo
+BSC32_FLAGS=/nologo /o"$(OUTDIR)/itcl.bsc" 
+BSC32_SBRS= \
+	
+LIB32=link.exe -lib
+# ADD BASE LIB32 /nologo
+# ADD LIB32 /nologo
+LIB32_FLAGS=/nologo /out:"$(OUTDIR)/itcl.lib" 
+LIB32_OBJS= \
+	"$(INTDIR)\itcl_class.obj" \
+	"$(INTDIR)\itcl_core.obj" \
+	"$(INTDIR)\itcl_methods.obj" \
+	"$(INTDIR)\itcl_objects.obj" \
+	"$(INTDIR)\itcl_util.obj" \
+	"$(INTDIR)\itcl_vars.obj"
+
+"$(OUTDIR)\itcl.lib" : "$(OUTDIR)" $(DEF_FILE) $(LIB32_OBJS)
+    $(LIB32) @<<
+  $(LIB32_FLAGS) $(DEF_FLAGS) $(LIB32_OBJS)
+<<
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+# PROP BASE Use_MFC 0
+# PROP BASE Use_Debug_Libraries 1
+# PROP BASE Output_Dir "itcl___0"
+# PROP BASE Intermediate_Dir "itcl___0"
+# PROP BASE Target_Dir ""
+# PROP Use_MFC 0
+# PROP Use_Debug_Libraries 1
+# PROP Output_Dir "Debug"
+# PROP Intermediate_Dir "Debug"
+# PROP Target_Dir ""
+OUTDIR=.\Debug
+INTDIR=.\Debug
+
+ALL : "$(OUTDIR)\itcl.lib"
+
+CLEAN : 
+	-@erase "$(INTDIR)\itcl_class.obj"
+	-@erase "$(INTDIR)\itcl_core.obj"
+	-@erase "$(INTDIR)\itcl_methods.obj"
+	-@erase "$(INTDIR)\itcl_objects.obj"
+	-@erase "$(INTDIR)\itcl_util.obj"
+	-@erase "$(INTDIR)\itcl_vars.obj"
+	-@erase "$(OUTDIR)\itcl.lib"
+
+"$(OUTDIR)" :
+    if not exist "$(OUTDIR)/$(NULL)" mkdir "$(OUTDIR)"
+
+# ADD BASE CPP /nologo /W3 /GX /Z7 /Od /D "WIN32" /D "_DEBUG" /D "_WINDOWS" /YX /c
+# ADD CPP /nologo /G5 /MD /W3 /GX /Z7 /Od /I "..\..\tcl\generic" /D "WIN32" /D "_DEBUG" /D "_WINDOWS" /YX /c
+CPP_PROJ=/nologo /G5 /MD /W3 /GX /Z7 /Od /I "..\..\tcl\generic" /D "WIN32"\
+ /D "_DEBUG" /D "_WINDOWS" /Fp"$(INTDIR)/itcl.pch" /YX /Fo"$(INTDIR)/" /c 
+CPP_OBJS=.\Debug/
+CPP_SBRS=.\.
+BSC32=bscmake.exe
+# ADD BASE BSC32 /nologo
+# ADD BSC32 /nologo
+BSC32_FLAGS=/nologo /o"$(OUTDIR)/itcl.bsc" 
+BSC32_SBRS= \
+	
+LIB32=link.exe -lib
+# ADD BASE LIB32 /nologo
+# ADD LIB32 /nologo
+LIB32_FLAGS=/nologo /out:"$(OUTDIR)/itcl.lib" 
+LIB32_OBJS= \
+	"$(INTDIR)\itcl_class.obj" \
+	"$(INTDIR)\itcl_core.obj" \
+	"$(INTDIR)\itcl_methods.obj" \
+	"$(INTDIR)\itcl_objects.obj" \
+	"$(INTDIR)\itcl_util.obj" \
+	"$(INTDIR)\itcl_vars.obj"
+
+"$(OUTDIR)\itcl.lib" : "$(OUTDIR)" $(DEF_FILE) $(LIB32_OBJS)
+    $(LIB32) @<<
+  $(LIB32_FLAGS) $(DEF_FLAGS) $(LIB32_OBJS)
+<<
+
+!ENDIF 
+
+.c{$(CPP_OBJS)}.obj:
+   $(CPP) $(CPP_PROJ) /I\msdev\include $<  
+
+.cpp{$(CPP_OBJS)}.obj:
+   $(CPP) $(CPP_PROJ) $<  
+
+.cxx{$(CPP_OBJS)}.obj:
+   $(CPP) $(CPP_PROJ) $<  
+
+.c{$(CPP_SBRS)}.sbr:
+   $(CPP) $(CPP_PROJ) $<  
+
+.cpp{$(CPP_SBRS)}.sbr:
+   $(CPP) $(CPP_PROJ) $<  
+
+.cxx{$(CPP_SBRS)}.sbr:
+   $(CPP) $(CPP_PROJ) $<  
+
+################################################################################
+# Begin Target
+
+# Name "itcl - Win32 Release"
+# Name "itcl - Win32 Debug"
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_vars.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_vars.c
+DEP_CPP_ITCL_=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl_class.h"\
+	".\itcl_core.h"\
+	".\itcl_methods.h"\
+	".\itcl_objects.h"\
+	".\itcl_util.h"\
+	".\itcl_vars.h"\
+	
+
+"$(INTDIR)\itcl_vars.obj" : $(SOURCE) $(DEP_CPP_ITCL_) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_util.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_util.c
+DEP_CPP_ITCL_U=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl_util.h"\
+	
+
+"$(INTDIR)\itcl_util.obj" : $(SOURCE) $(DEP_CPP_ITCL_U) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_objects.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_objects.c
+DEP_CPP_ITCL_O=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl_class.h"\
+	".\itcl_core.h"\
+	".\itcl_methods.h"\
+	".\itcl_objects.h"\
+	".\itcl_util.h"\
+	".\itcl_vars.h"\
+	
+
+"$(INTDIR)\itcl_objects.obj" : $(SOURCE) $(DEP_CPP_ITCL_O) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_methods.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_methods.c
+DEP_CPP_ITCL_M=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl_class.h"\
+	".\itcl_core.h"\
+	".\itcl_methods.h"\
+	".\itcl_objects.h"\
+	".\itcl_util.h"\
+	".\itcl_vars.h"\
+	
+
+"$(INTDIR)\itcl_methods.obj" : $(SOURCE) $(DEP_CPP_ITCL_M) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_core.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_core.c
+DEP_CPP_ITCL_C=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl.h"\
+	".\itcl_class.h"\
+	".\itcl_core.h"\
+	".\itcl_methods.h"\
+	".\itcl_objects.h"\
+	".\itcl_util.h"\
+	".\itcl_vars.h"\
+	
+
+"$(INTDIR)\itcl_core.obj" : $(SOURCE) $(DEP_CPP_ITCL_C) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_class.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl_class.c
+DEP_CPP_ITCL_CL=\
+	"..\..\tcl\compat\limits.h"\
+	"..\..\tcl\compat\stdlib.h"\
+	"..\..\tcl\compat\string.h"\
+	"..\..\tcl\generic\tcl.h"\
+	"..\..\tcl\generic\tclInt.h"\
+	"..\..\tcl\generic\tclRegexp.h"\
+	".\itcl_class.h"\
+	".\itcl_core.h"\
+	".\itcl_methods.h"\
+	".\itcl_objects.h"\
+	".\itcl_util.h"\
+	".\itcl_vars.h"\
+	
+
+"$(INTDIR)\itcl_class.obj" : $(SOURCE) $(DEP_CPP_ITCL_CL) "$(INTDIR)"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\itcl.h
+
+!IF  "$(CFG)" == "itcl - Win32 Release"
+
+!ELSEIF  "$(CFG)" == "itcl - Win32 Debug"
+
+!ENDIF 
+
+# End Source File
+# End Target
+# End Project
+################################################################################

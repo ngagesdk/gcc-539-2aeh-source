@@ -1,0 +1,250 @@
+Indeed the scratch register choice was lacking a check for overlap with
+the destination.  Here is a revied patch:
+
+Index: arm.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.h,v
+retrieving revision 1.57.6.1
+diff -p -r1.57.6.1 arm.h
+*** arm.h	1998/08/16 00:12:51	1.57.6.1
+--- arm.h	2000/06/13 17:28:14
+*************** extern int arm_compare_fp;
+*** 1885,1890 ****
+--- 1885,1900 ----
+  #define PRINT_OPERAND(STREAM, X, CODE)  \
+    arm_print_operand (STREAM, X, CODE)
+
++ /* Create an [unsigned] host sized integer declaration that
++    avoids compiler warnings.  */
++ #ifdef __STDC__
++ #define HOST_INT(x)  ((signed HOST_WIDE_INT) x##UL)
++ #define HOST_UINT(x) ((unsigned HOST_WIDE_INT) x##UL)
++ #else
++ #define HOST_INT(x)  ((HOST_WIDE_INT) x)
++ #define HOST_UINT(x) ((unsigned HOST_WIDE_INT) x)
++ #endif
++
+  #define ARM_SIGN_EXTEND(x)  ((HOST_WIDE_INT)		\
+    (HOST_BITS_PER_WIDE_INT <= 32 ? (x)			\
+     : (((x) & (unsigned HOST_WIDE_INT) 0xffffffff) |	\
+Index: arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.c,v
+retrieving revision 1.50.12.1.2.3
+diff -p -r1.50.12.1.2.3 arm.c
+*** arm.c	2000/03/01 16:14:37	1.50.12.1.2.3
+--- arm.c	2000/06/19 23:11:47
+*************** void
+*** 3548,3627 ****
+  arm_reload_in_hi (operands)
+       rtx * operands;
+  {
+!   rtx base;
+!   rtx scratch;
+!   rtx dest;
+
+!   base = find_replacement (&XEXP (operands[1], 0));
+!
+!   /* Choose a scratch register.  */
+    if (REGNO (operands[0]) == REGNO (operands[2]))
+!     scratch = gen_rtx_REG (SImode, REGNO (operands[2]) + 1);
+    else
+!     scratch = gen_rtx_REG (SImode, REGNO (operands[2]));
+
+!   /* Get the destination register in the right mode.  */
+!   dest = gen_rtx_SUBREG (SImode, operands[0], 0);
+!
+!   if (GET_CODE (base) == POST_DEC)
+      {
+!       /* 'base' points at a two word block of memory.
+!        We want to load base[0] into 'scratch' and base[1] into 'dest'
+!        and also end up with base decremented by two... */
+
+!       /* Get the address without the post decrement.  */
+!       rtx tmp_base = XEXP (base, 0);
+
+!       /* Load in the first byte.  */
+!       emit_insn (gen_zero_extendqisi2 (scratch, gen_rtx (MEM, QImode, tmp_base)));
+
+!       /* Load in the second byte.  */
+!       base = gen_rtx_MEM (QImode, plus_constant (tmp_base, 1));
+!       emit_insn (gen_zero_extendqisi2 (dest, base));
+
+!       /* Decrement the address.  */
+!       emit_insn (gen_rtx_SET (SImode, tmp_base, plus_constant (tmp_base, -2)));
+      }
+!   else
+      {
+!       /* Load the first byte.  */
+!       emit_insn (gen_zero_extendqisi2 (scratch, gen_rtx (MEM, QImode, base)));
+!
+!       /* Handle the case where the address is too complex to be offset by 1.  */
+!       if (GET_CODE (base) == MINUS
+!         || (GET_CODE (base) == PLUS && GET_CODE (XEXP (base, 1)) != CONST_INT))
+!       {
+!         rtx base_plus = gen_rtx_REG (SImode, REGNO (operands[0]));
+!
+!         emit_insn (gen_rtx_SET (VOIDmode, base_plus, base));
+!         base = base_plus;
+!       }
+!
+!       /* If we are using post increment addressing, we do not have to
+!        add anything to base in order to get the second byte.  */
+!       if (GET_CODE (base) == POST_INC)
+!       base = gen_rtx_MEM (QImode, base);
+!       else
+!       base = gen_rtx_MEM (QImode, plus_constant (base, 1));
+!
+!       /* Load the second byte.  */
+!       emit_insn (gen_zero_extendqisi2 (dest, base));
+      }
+
+!   /* Combine the two bytes together the right way...  */
+!   if (BYTES_BIG_ENDIAN)
+!     scratch = gen_rtx_IOR (SImode,
+!                          gen_rtx (ASHIFT, SImode, scratch,
+!                                   GEN_INT (8)),
+!                          dest);
+!   else
+!     scratch = gen_rtx_IOR (SImode,
+!                          gen_rtx (ASHIFT, SImode, dest,
+!                                   GEN_INT (8)),
+!                          scratch);
+
+!   /* ... and move them into the destination register.  */
+!   emit_insn (gen_rtx_SET (VOIDmode, dest, scratch));
+  }
+
+  void
+--- 3548,3678 ----
+  arm_reload_in_hi (operands)
+       rtx * operands;
+  {
+!   rtx ref = operands[1];
+!   rtx base, scratch, base_plus, dest, second_addr;
+!   HOST_WIDE_INT offset = 0;
+!   enum rtx_code base_code;
+
+!   /* Choose scratch registers.  */
+    if (REGNO (operands[0]) == REGNO (operands[2]))
+!     {
+!       scratch = gen_rtx_REG (SImode, REGNO (operands[2]) + 1);
+!       base_plus = gen_rtx_REG (SImode, REGNO (operands[2]));
+!     }
+    else
+!     {
+!       scratch = gen_rtx_REG (SImode, REGNO (operands[2]));
+!       base_plus = gen_rtx_REG (SImode, REGNO (operands[2]) + 1);
+!     }
+
+!   if (GET_CODE (ref) == SUBREG)
+      {
+!       offset = SUBREG_WORD (ref) * UNITS_PER_WORD;
+!       if (BYTES_BIG_ENDIAN)
+! 	offset -= (MIN (UNITS_PER_WORD, GET_MODE_SIZE (GET_MODE (ref)))
+! 		   - MIN (UNITS_PER_WORD,
+! 			  GET_MODE_SIZE (GET_MODE (SUBREG_REG (ref)))));
+!       ref = SUBREG_REG (ref);
+!     }
+
+!   if (GET_CODE (ref) == REG)
+!     {
+!       /* We have a pseudo which has been spilt onto the stack; there
+! 	 are two cases here: the first where there is a simple
+! 	 stack-slot replacement and a second where the stack-slot is
+! 	 out of range, or is used as a subreg.  */
+!       if (reg_equiv_mem[REGNO (ref)])
+! 	{
+! 	  ref = reg_equiv_mem[REGNO (ref)];
+! 	  base = find_replacement (&XEXP (ref, 0));
+! 	}
+!       else
+! 	/* The slot is out of range, or was dressed up in a SUBREG.  */
+! 	base = reg_equiv_address[REGNO (ref)];
+!     }
+!   else
+!     base = find_replacement (&XEXP (ref, 0));
+
+!   base_code = GET_CODE (base);
+!
+!   /* Handle the case where the address is too complex to be offset by 1.  */
+!   if (base_code == MINUS
+!       || (base_code == PLUS && GET_CODE (XEXP (base, 1)) != CONST_INT))
+!     {
+!       emit_insn (gen_rtx_SET (VOIDmode, base_plus, base));
+!       base = base_plus;
+!     }
+!   else if (base_code == PLUS)
+!     {
+!       /* The addend must be CONST_INT, or we would have dealt with it above.  */
+!       HOST_WIDE_INT hi, lo;
+
+!       offset += INTVAL (XEXP (base, 1));
+!       base = XEXP (base, 0);
+
+!       /* Rework the address into a legal sequence of insns.  */
+!       /* Valid range for lo is -4095 -> 4095 */
+!       lo = (offset >= 0
+! 	    ? (offset & 0xfff)
+! 	    : -((-offset) & 0xfff));
+!
+!       /* Corner case, if lo is the max offset then we would be out of range
+! 	 once we have added the additional 1 below, so bump the msb into the
+! 	 pre-loading insn(s).  */
+!       if (lo == 4095)
+! 	lo &= 0x7ff;
+!
+!       hi = ((((offset - lo) & HOST_INT (0xffffffff))
+! 	     ^ HOST_INT (0x80000000))
+! 	    -  HOST_INT (0x80000000));
+!
+!       if (hi + lo != offset)
+! 	abort ();
+!
+!       if (hi != 0)
+! 	{
+! 	  /* Get the base address; addsi3 knows how to handle constants
+! 	     that require more than one insn.  */
+! 	  emit_insn (gen_addsi3 (base_plus, base, GEN_INT (hi)));
+! 	  base = base_plus;
+! 	  offset = lo;
+! 	}
+      }
+!   else if (base_code == PRE_INC)
+      {
+!       /* Increment the address.  */
+!       base = XEXP (base, 0);
+!       emit_insn (gen_rtx_SET (SImode, base, plus_constant (base, 2)));
+      }
++   else if (base_code == POST_DEC)
++     base = XEXP (base, 0);
+
+!   /* Get the destination register in the right mode.  */
+!   dest = gen_rtx_SUBREG (SImode, operands[0], 0);
+!
+!   emit_insn (gen_zero_extendqisi2 (scratch,
+! 				   gen_rtx_MEM (QImode,
+! 						plus_constant (base, offset))));
+!   second_addr = ((base_code == POST_INC || base_code == PRE_DEC)
+! 		 ? base : plus_constant (base, offset + 1));
+!   emit_insn (gen_zero_extendqisi2 (dest, gen_rtx_MEM (QImode, second_addr)));
+
+!   if (base_code == POST_DEC)
+!       /* Decrement the address.  */
+!       emit_insn (gen_rtx_SET (SImode, base, plus_constant (base, -2)));
+!
+!   if (! BYTES_BIG_ENDIAN ^ (base_code == PRE_DEC))
+!     emit_insn (gen_rtx_SET (VOIDmode, copy_rtx (dest),
+! 			gen_rtx_IOR (SImode,
+! 				     gen_rtx_ASHIFT (SImode, copy_rtx (dest),
+! 						     GEN_INT (8)),
+! 				     scratch)));
+!   else
+!     emit_insn (gen_rtx_SET (VOIDmode, copy_rtx (dest),
+! 			    gen_rtx_IOR (SImode,
+! 					 gen_rtx_ASHIFT (SImode, scratch,
+! 							 GEN_INT (8)),
+! 					 copy_rtx (dest))));
+  }
+
+  void

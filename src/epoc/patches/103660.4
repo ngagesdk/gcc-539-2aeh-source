@@ -1,0 +1,138 @@
+Here is a patch for your branch.  Note that this patch will not be
+included in GnuPRO 2000
+
+Wed Jun 21 00:20:46 2000  J"orn Rennecke <amylaar@cygnus.co.uk>
+
+	* expr.c (emit_block_move): Don't pass results from
+	protect_from_queue to expand_expr.
+	(clear_storage): Likewise.
+
+Index: expr.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/expr.c,v
+retrieving revision 1.356.8.3.2.2
+diff -p -r1.356.8.3.2.2 expr.c
+*** expr.c	2000/06/20 23:10:36	1.356.8.3.2.2
+--- expr.c	2000/06/20 23:16:56
+*************** emit_block_move (x, y, size, align)
+*** 1625,1630 ****
+--- 1625,1633 ----
+  {
+    rtx retval = 0;
+  #ifdef TARGET_MEM_FUNCTIONS
++   rtx orig_x = x;
++   rtx orig_y = y;
++   rtx orig_size = size;
+    static tree fn;
+    tree call_expr, arg_list;
+  #endif
+*************** emit_block_move (x, y, size, align)
+*** 1711,1717 ****
+  	 for returning pointers, we could end up generating incorrect code.
+
+  	 So instead of using a libcall sequence we build up a suitable
+! 	 CALL_EXPR and expand the call in the normal fashion.  */
+        if (fn == NULL_TREE)
+  	{
+  	  tree fntype;
+--- 1714,1724 ----
+  	 for returning pointers, we could end up generating incorrect code.
+
+  	 So instead of using a libcall sequence we build up a suitable
+! 	 CALL_EXPR and expand the call in the normal fashion.
+!
+! 	 We must use the original arguments, since expand_call may call
+! 	 emit_queue, thus anything we got before with protect_from_queue
+! 	 can become invalid.  */
+        if (fn == NULL_TREE)
+  	{
+  	  tree fntype;
+*************** emit_block_move (x, y, size, align)
+*** 1739,1751 ****
+        arg_list
+  	= build_tree_list (NULL_TREE,
+  			    make_tree (build_pointer_type (void_type_node),
+! 				       XEXP (x, 0)));
+        TREE_CHAIN (arg_list)
+  	= build_tree_list (NULL_TREE,
+  			   make_tree (build_pointer_type (void_type_node),
+! 				      XEXP (y, 0)));
+        TREE_CHAIN (TREE_CHAIN (arg_list))
+! 	 = build_tree_list (NULL_TREE, make_tree (sizetype, size));
+        TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arg_list))) = NULL_TREE;
+
+        /* Now we have to build up the CALL_EXPR itself.  */
+--- 1746,1758 ----
+        arg_list
+  	= build_tree_list (NULL_TREE,
+  			    make_tree (build_pointer_type (void_type_node),
+! 				       XEXP (orig_x, 0)));
+        TREE_CHAIN (arg_list)
+  	= build_tree_list (NULL_TREE,
+  			   make_tree (build_pointer_type (void_type_node),
+! 				      XEXP (orig_y, 0)));
+        TREE_CHAIN (TREE_CHAIN (arg_list))
+! 	 = build_tree_list (NULL_TREE, make_tree (sizetype, orig_size));
+        TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arg_list))) = NULL_TREE;
+
+        /* Now we have to build up the CALL_EXPR itself.  */
+*************** clear_storage (object, size, align)
+*** 2271,2276 ****
+--- 2278,2285 ----
+       int align;
+  {
+  #ifdef TARGET_MEM_FUNCTIONS
++   rtx orig_object = object;
++   rtx orig_size = size;
+    static tree fn;
+    tree call_expr, arg_list;
+  #endif
+*************** clear_storage (object, size, align)
+*** 2348,2354 ****
+  	 for returning pointers, we could end up generating incorrect code.
+
+  	 So instead of using a libcall sequence we build up a suitable
+! 	 CALL_EXPR and expand the call in the normal fashion.  */
+        if (fn == NULL_TREE)
+  	{
+  	  tree fntype;
+--- 2357,2368 ----
+  	 for returning pointers, we could end up generating incorrect code.
+
+  	 So instead of using a libcall sequence we build up a suitable
+! 	 CALL_EXPR and expand the call in the normal fashion.
+!
+! 	 We must use the original arguments, since expand_call may call
+! 	 emit_queue, thus anything we got before with protect_from_queue
+! 	 can become invalid.  */
+!
+        if (fn == NULL_TREE)
+  	{
+  	  tree fntype;
+*************** clear_storage (object, size, align)
+*** 2377,2388 ****
+        arg_list
+  	= build_tree_list (NULL_TREE,
+  			    make_tree (build_pointer_type (void_type_node),
+! 				       XEXP (object, 0)));
+        TREE_CHAIN (arg_list)
+  	= build_tree_list (NULL_TREE,
+  			   make_tree (integer_type_node, const0_rtx));
+        TREE_CHAIN (TREE_CHAIN (arg_list))
+! 	 = build_tree_list (NULL_TREE, make_tree (sizetype, size));
+        TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arg_list))) = NULL_TREE;
+
+        /* Now we have to build up the CALL_EXPR itself.  */
+--- 2391,2402 ----
+        arg_list
+  	= build_tree_list (NULL_TREE,
+  			    make_tree (build_pointer_type (void_type_node),
+! 				       XEXP (orig_object, 0)));
+        TREE_CHAIN (arg_list)
+  	= build_tree_list (NULL_TREE,
+  			   make_tree (integer_type_node, const0_rtx));
+        TREE_CHAIN (TREE_CHAIN (arg_list))
+! 	 = build_tree_list (NULL_TREE, make_tree (sizetype, orig_size));
+        TREE_CHAIN (TREE_CHAIN (TREE_CHAIN (arg_list))) = NULL_TREE;
+
+        /* Now we have to build up the CALL_EXPR itself.  */

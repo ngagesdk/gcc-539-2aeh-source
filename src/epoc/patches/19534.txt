@@ -1,0 +1,47 @@
+        `Keith Seitz' changed the state to `feedback'.
+
+
+State-Changed-From-To: analyzed-feedback
+State-Changed-By: keiths
+State-Changed-When: Fri Mar 19 14:07:32 1999
+State-Changed-Why:
+I don't have hardware (in fact, I'm not even sure what hardware is being used), but I have taken a stab at working around your problem. The problem is in infrun.c, in the function "start_remote". This was added, I would guess, to setup gdb to debug targets where the program was stored in rom or flash and some button caused the stub to stop the program and take control.
+
+Although I have no specific hardware, I did comment out the call to normal stop and attach to a working target board. I was able to successfully connect to it and download and execute a new program, so I think this should be safe. In any case, the  patch I am including will print out a little warning indicating that it was unable to setup the frame properly.
+
+Please apply this patch at the top of your source directory (the directory in which gdb lives) and let me know how it goes.
+
+Keith Seitz
+
+*** gdb/infrun.c.orig        Thu Mar 18 15:47:26 1999
+--- gdb/infrun.c        Fri Mar 19 09:20:48 1999
+*************** static int hook_stop_stub PARAMS ((char 
+*** 51,56 ****
+--- 51,57 ----
+  
+  static void delete_breakpoint_current_contents PARAMS ((PTR));
+  
++ static int normal_stop_wrapper PARAMS ((PTR arg));
+  
+  /* GET_LONGJMP_TARGET returns the PC at which longjmp() will resume the
+     program.  It needs to examine the jmp_buf argument and extract the PC
+*************** start_remote ()
+*** 420,425 ****
+--- 421,436 ----
+    stop_soon_quietly = 1;
+    trap_expected = 0;
+    wait_for_inferior ();
++   catch_errors ((int (*)()) normal_stop_wrapper, NULL,
++                 "Could not set up initial frame -- use 'load' to load a new image",
++                 RETURN_MASK_ALL);
++ }
++ 
++ /* Wrapper for catch_errors */
++ static int
++ normal_stop_wrapper (arg)
++      PTR arg;
++ {
+    normal_stop ();
+  }
+  
+

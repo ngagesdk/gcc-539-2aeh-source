@@ -1,0 +1,76 @@
+Hi William,
+
+: Please can you send me that as a patch, so that our source tree doesn't
+: get out of step with yours?
+
+Here you go, patch and ChangeLog entry.
+
+Cheers
+	Nick
+
+
+Tue Nov  2 14:17:11 1999  Nick Clifton  <nickc@cygnus.com>
+
+	* config/arm/thumb.md (negdi2): New pattern.
+
+Index: thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11.12.2
+retrieving revision 1.11.12.3
+diff -p -r1.11.12.2 -r1.11.12.3
+*** thumb.md	1999/08/27 03:25:03	1.11.12.2
+--- thumb.md	1999/11/02 06:19:47	1.11.12.3
+***************
+*** 633,638 ****
+--- 633,647 ----
+
+  ;; Arithmetic insns
+
++ (define_insn "negdi2"
++   [(set (match_operand:DI         0 "register_operand" "=&l")
++ 	(neg:DI (match_operand:DI 1 "register_operand"   "l")))]
++   ""
++   "mov\\t%R0, #0\;neg\\t%Q0, %Q1\;sbc\\t%R0, %R1"
++   [(set_attr "conds" "changed")
++    (set_attr "length" "6")]
++ )
++
+  (define_insn "adddi3"
+    [(set (match_operand:DI 0 "register_operand" "=l")
+  	(plus:DI (match_operand:DI 1 "register_operand" "%0")
+***************
+*** 640,646 ****
+    ""
+    "add\\t%Q0, %Q0, %Q2\;adc\\t%R0, %R0, %R2"
+  [(set_attr "conds" "changed")
+!  (set_attr "length" "8")])
+
+  ;; register group 'k' is a single register group containing only the stack
+  ;; register.  Trying to reload it will always fail catastrophically,
+--- 649,655 ----
+    ""
+    "add\\t%Q0, %Q0, %Q2\;adc\\t%R0, %R0, %R2"
+  [(set_attr "conds" "changed")
+!  (set_attr "length" "4")])
+
+  ;; register group 'k' is a single register group containing only the stack
+  ;; register.  Trying to reload it will always fail catastrophically,
+***************
+*** 686,692 ****
+    ""
+    "sub\\t%Q0, %Q0, %Q2\;sbc\\t%R0, %R0, %R2"
+  [(set_attr "conds" "changed")
+!  (set_attr "length" "8")])
+
+  (define_insn "subsi3"
+    [(set (match_operand:SI 0 "register_operand" "=l")
+--- 695,701 ----
+    ""
+    "sub\\t%Q0, %Q0, %Q2\;sbc\\t%R0, %R0, %R2"
+  [(set_attr "conds" "changed")
+!  (set_attr "length" "4")])
+
+  (define_insn "subsi3"
+    [(set (match_operand:SI 0 "register_operand" "=l")
+

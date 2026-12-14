@@ -1,0 +1,40 @@
+This is a significant update to the Beta 19 release.
+It includes a new version of the Cygwin32 library that contains several
+improvements and bugfixes over the last one.
+
+@subsection Changes in specific tools:
+
+We have upgraded some of the utilities.  Beta 20 includes ash-0.3.2-4,
+bash 2.02, and grep-2.2.
+
+The sh executable is still ash from the Debian Linux distribution but no
+longer has the problematic quoting bug present in the Beta 19 gnu-win32
+release.  Control-Cs in the bash shell no longer kill background tasks.
+
+Tcl/tk are upgraded to version 8.1a2 (with additional patches).
+Compatible versions of tix and itcl are included.  These all include
+Cygwin32-compatible configury files so you can do a Unix-style build of
+the Win32 ports of tcl/tk.
+
+The linker (ld) includes several important bug fixes.
+
+@subsection Changes in the Cygwin32 API (cygwin.dll):
+
+The lseek call now uses WriteFile to fill gaps with zeros whenever a
+write is done past an EOF, rather than leaving "undefined" data as Win32
+specifies.
+
+Significant work has been done on the Cygwin32 header files.
+
+Support for Unix-style serial I/O is much improved.
+
+Windows 98 is supported (by treating it like Windows 95).
+
+We no longer use NT Extended Attributes for storing Unix
+permissions/execute status because the file NT creates on FAT partitions
+is not scalable to thousands of files (everything slows to a crawl).
+
+The following calls have been added:
+
+* sethostent, endhostent
+

@@ -1,0 +1,76 @@
+Case 102641
+Title: GDB doesn't understand EPOC pe files 
+Owner: Eric Christopher Case Type: Software Problem 
+Condition: Closed Severity: Severe Impact 
+Status: Problem Solved Priority: Must Fix/High 
+Site Name: Symbian Ltd. Site ID: 1033 
+Address: 19 Harcourt Street City, State, ZIP: London, UK W1H 1DT 
+Contact: William Roberts Phone: +44 (0) 20 7563 2096 
+
+--------------------------------------------------------------------------------
+Product: 
+Product Version Product ID Description Support End Date 
+GnuPro psion-98r2 GPTC-0450073-C GnuPro i586 x arm-pe 08/31/00 00:00:00 
+
+
+
+--------------------------------------------------------------------------------
+Case History:
+*** NOTES 11/19/99 05:01:22 websupport
+*** Logged by contact: William Roberts, +44 (0) 20 7563 2000 
+General Description:
+-------------------
+
+Since the changes which introduced epoc-pe as a separate BFD type, there are two checks in GDB which fail with the "epoc-pei-arm-little" files produced by our version of ld:
+
+src/gdb/coffread.c, line 708:
+
+/* We need to know whether this is a PE file, because in PE files,
+unlike standard COFF files, symbol values are stored as offsets
+from the section address, rather than as absolute addresses.
+FIXME: We should use BFD to read the symbol table, and thus avoid
+this problem. */
+pe_file = strncmp (bfd_get_target (objfile->obfd), "pe", 2) == 0;
+
+src/gdb/dbxread.c, line 560
+
+/* This is true for Solaris (and all other systems which put stabs
+in sections, hopefully, since it would be silly to do things
+differently from Solaris), and false for SunOS4 and other a.out
+file formats. */
+block_address_function_relative =
+((0 == strncmp (bfd_get_target (sym_bfd), "elf", 3))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "som", 3))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "coff", 4))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "pe", 2))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "nlm", 3)));
+
+Both of these tests should return true for EPOC pe files, so we suggest
+
+pe_file = 
+((0 == strncmp (bfd_get_target (objfile->obfd), "pe", 2))
+|| (0 == strncmp (bfd_get_target (objfile->obfd), "epoc-pe", 7)));
+
+and
+
+block_address_function_relative =
+((0 == strncmp (bfd_get_target (sym_bfd), "elf", 3))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "som", 3))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "coff", 4))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "pe", 2))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "epoc-pe", 7))
+|| (0 == strncmp (bfd_get_target (sym_bfd), "nlm", 3)));
+
+respectively.
+
+
+
+
+*** NOTES AND STATUS CHANGE 11/24/99 12:07:37 PM echristo Action Type: Manager review
+CR created and patch approval pending.
+
+
+
+*** CASE CLOSE 11/29/99 12:24:28 PM echristo
+Patch has been applied.
+

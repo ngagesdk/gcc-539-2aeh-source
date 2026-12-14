@@ -1,0 +1,52 @@
+@chapter Who's behind the project?
+
+I'm Geoffrey Noer (noer@@cygnus.com).  I am the current maintainer of the
+Cygwin32 library and manage the public beta releases, among other
+tasks.  I try to be as responsive as possible and deal with patches
+and questions as I get them, but realistically it's just not
+possible for me to answer all of my email.  Making net releases of the
+Win32 tools and helping out is not my primary job function, so some email
+will have to go unanswered.
+
+Steve Chamberlain (sac@@transmeta.com) wrote the original implementation
+of Cygwin32 when he worked for Cygnus.  He also produced all of the
+releases up to beta 14, ported many of the other GNU tools to work under
+Win32, and ported V to work with the gnu-win32 tools.
+
+Sergey Okhapkin (sos@@prospect.com.ru) implemented the tty/pty support,
+has played a significant role in revamping signal and exception
+handling, and has made countless contributions throughout the library.
+
+Chris Faylor (cgf@@cygnus.com) contributed significant fixes to
+the process control and environ code, reworked the strace mechanism, and
+rewrote the signal-related code from scratch as a Net contributor.
+Since he has joined Cygnus, he has continued to make important
+contributions to the library.
+
+Philippe Giacinti (giac@@dalim.de) contributed the implementation of
+dlopen, dlclose, dlsym, dlfork, and dlerror.
+
+Ian Lance Taylor (ian@@cygnus.com) did a much-needed rework of the path
+handling code and has contributed many assorted fixes throughout
+the code.
+
+Tobin Brockett (tobin@@cygnus.com) wrote the InstallShield-based
+installer for the beta 19 release.
+
+Jeremy Allison (jra@@cygnus.com) made significant contributions
+in the area of file handling and process control, and rewrote
+select from scratch.
+
+Doug Evans (dje@@cygnus.com) spent many long hours rewriting the
+path-handling code in beta 16 and fixed countless other problems.
+Kim Knuttila and Michael Meissner put in many long hours working on
+the PowerPC port.  Jason Molenda and Mark Eichin have also made many
+important contributions.
+
+Also many thanks to everyone using the tools for their many
+contributions in the form of advice, bug reports, and code fixes.
+Keep them coming!
+
+Commercial sites can purchase support from Cygnus for Win32- and
+Unix-hosted native and cross compilers.  Send mail to info@@cygnus.com
+for more information.

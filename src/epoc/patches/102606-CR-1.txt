@@ -1,0 +1,106 @@
+Hi William,
+
+  You are right, this is a follow on bug from 101833.  The patch below
+  should fix this one.
+
+  The problem was that if reload could not find any registers of class
+  'c' (the low registers that do not hold arguments) it would then go
+  on to check registers in the second class suggested by the pattern.
+  In this case it was class 'r' which is the class of all thumb
+  registers, and it would look through these round robin style and
+  eventually pick up register r2.  (Of course reload should never use
+  r2 in this situation because it holds a parameter to the call about
+  to be made.  But there is a long standing and extremely difficult to
+  fix bug in the old reload code the causes this behaviour).
+
+  The patch works by amending the register classes suggested in the
+  call patterns so that if a 'c' class register cannot be found an 'h'
+  class register will be the next best choice.  Since these are high
+  registers, not involved in argument marshalling, everything works
+  OK.
+
+  Let me know how you get on with this patch.
+
+Cheers
+ Nick
+
+PS. Apart from this patch my version of thumb.md apears to be the same
+as your version, so I am not sure what problems Erin was having.
+
+
+Index: config/arm/thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11.12.3
+diff -p -r1.11.12.3 thumb.md
+*** thumb.md 1999/11/02 06:19:47 1.11.12.3
+--- thumb.md 1999/11/25 15:09:13
+***************
+*** 1059,1065 ****
+    "")
+
+  (define_insn "*call_indirect"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "c*r"))
+    (match_operand 1 "" ""))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%0"
+--- 1059,1065 ----
+    "")
+
+  (define_insn "*call_indirect"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "ch*r"))
+    (match_operand 1 "" ""))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%0"
+***************
+*** 1070,1076 ****
+  ;; would switch back into ARM mode...
+
+  (define_insn "*call_indirect_interwork"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "c*r"))
+    (match_operand 1 "" ""))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%0"
+--- 1070,1076 ----
+  ;; would switch back into ARM mode...
+
+  (define_insn "*call_indirect_interwork"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "ch*r"))
+    (match_operand 1 "" ""))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%0"
+***************
+*** 1085,1091 ****
+
+  (define_insn "*call_value_indirect"
+    [(set (match_operand 0 "" "=l")
+!  (call (mem:SI (match_operand:SI 1 "register_operand" "c*r"))
+         (match_operand 2 "" "")))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%1"
+--- 1085,1091 ----
+
+  (define_insn "*call_value_indirect"
+    [(set (match_operand 0 "" "=l")
+!  (call (mem:SI (match_operand:SI 1 "register_operand" "ch*r"))
+         (match_operand 2 "" "")))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%1"
+***************
+*** 1094,1100 ****
+
+  (define_insn "*call_value_indirect_interwork"
+    [(set (match_operand 0 "" "=l")
+!  (call (mem:SI (match_operand:SI 1 "register_operand" "c*r"))
+         (match_operand 2 "" "")))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%1"
+--- 1094,1100 ----
+
+  (define_insn "*call_value_indirect_interwork"
+    [(set (match_operand 0 "" "=l")
+!  (call (mem:SI (match_operand:SI 1 "register_operand" "ch*r"))
+         (match_operand 2 "" "")))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%1"
+

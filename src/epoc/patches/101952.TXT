@@ -1,0 +1,104 @@
+Author:  Dennis May at ~psion_software4
+Date:    02/09/99  10:00
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Re: 101952 
+------------------------------- Message Contents -------------------------------
+     
+
+
+______________________________ Forward Header __________________________________
+Subject: Re: 101952 
+Author:  Nick Clifton <nickc@cygnus.com> at symb-internet
+Date:    26/08/99 13:46
+
+
+Hi Dennis,
+     
+:      Another bug which has just been discovered is a problem with inline 
+:      assembler code when compiled with the -g switch. The attached file 
+:      stab.cpp illustrates this. Compiling this with the -g switch gives an 
+:      assembler error. Looking at the assembler code, each ARM instruction 
+:      is preceded by a .stabn ... directive and a .code 16 directive. The 
+:      latter is what causes the problem, since it causes the assembler to 
+:      reject non-THUMB instructions. Is this .code 16 directive necessary? 
+:      Could it be replaced with .text? I have reported this as case 101952.
+     
+In fact neither .text nor .code 16 are necessary.  Please try out this 
+patch ans let me know how you get on.
+     
+Cheers
+        Nick
+     
+Index: thumb.h
+=================================================================== 
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.h,v
+retrieving revision 1.15.14.1
+diff -p -r1.15.14.1 thumb.h
+*** thumb.h        1999/08/26 05:26:44        1.15.14.1 
+--- thumb.h        1999/08/26 12:44:08
+*************** extern int target_flags; 
+*** 115,121 ****
+  #define CAN_DEBUG_WITHOUT_FP 1
+  
+  #define ASM_APP_ON  ""
+! #define ASM_APP_OFF "\t.code\t16\n"
+     
+  /* Output a gap.  In fact we fill it with nulls.  */ 
+  #define ASM_OUTPUT_SKIP(STREAM, NBYTES)  \
+--- 115,121 ----
+  #define CAN_DEBUG_WITHOUT_FP 1
+  
+  #define ASM_APP_ON  ""
+! #define ASM_APP_OFF ""
+     
+  /* Output a gap.  In fact we fill it with nulls.  */ 
+  #define ASM_OUTPUT_SKIP(STREAM, NBYTES)  \
+*************** int thumb_shiftable_const (); 
+*** 1101,1109 ****
+     
+  /* Emit a special directive when defining a function name.
+     This is used by the assembler to assit with interworking.  */
+! #define ASM_DECLARE_FUNCTION_NAME(file, name, decl)             \
+    if (! is_called_in_ARM_mode (decl))                        \
+!     fprintf (file, "\t.thumb_func\n") ;                        \
+    else                                                        \
+      fprintf (file, "\t.code\t32\n") ;                        \
+    ASM_OUTPUT_LABEL (file, name)
+--- 1101,1109 ----
+     
+  /* Emit a special directive when defining a function name.
+     This is used by the assembler to assit with interworking.  */
+! #define ASM_DECLARE_FUNCTION_NAME(file, name, decl)     \
+    if (! is_called_in_ARM_mode (decl))                        \
+!     fprintf (file, "\t.thumb_func\n\t.code\t16\n") ;        \
+    else                                                        \
+      fprintf (file, "\t.code\t32\n") ;                        \
+    ASM_OUTPUT_LABEL (file, name)
+     
+Index: tpe.h
+=================================================================== 
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/tpe.h,v
+retrieving revision 1.8.12.1.2.1
+diff -p -r1.8.12.1.2.1 tpe.h
+*** tpe.h        1999/01/28 09:40:56        1.8.12.1.2.1 
+--- tpe.h        1999/08/26 12:44:08
+*************** do {                                                        \ 
+*** 329,335 ****
+        function_section (DECL);                                \
+      }                                                        \
+    if (! is_called_in_ARM_mode (decl))                        \
+!     fprintf (STREAM, "\t.thumb_func\n") ;                \
+    else                                                        \
+      fprintf (STREAM, "\t.code\t32\n") ;                        \
+    ASM_OUTPUT_LABEL ((STREAM), (NAME));                        \
+--- 329,335 ----
+        function_section (DECL);                                \
+      }                                                        \
+    if (! is_called_in_ARM_mode (decl))                        \
+!     fprintf (STREAM, "\t.thumb_func\n\t.code\t16\n") ;        \
+    else                                                        \
+      fprintf (STREAM, "\t.code\t32\n") ;                        \
+    ASM_OUTPUT_LABEL ((STREAM), (NAME));                        \
+     
+     

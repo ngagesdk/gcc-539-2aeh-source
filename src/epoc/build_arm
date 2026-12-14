@@ -1,0 +1,65 @@
+#!/bin/sh
+
+echo ----------------
+
+date 
+echo Removing epoc32/gcc...
+
+cd /epoc32
+rm -rf /epoc32/gcc
+mkdir /epoc32/gcc
+
+date 
+echo Configuring ARM...
+
+cd /bld_arm
+rm -rf /bld_arm/*
+
+/src/configure -v \
+	--prefix=/epoc32/gcc \
+	--exec-prefix=/epoc32/gcc \
+	--target=arm-epoc-pe >configure.out 2>&1
+
+date
+echo Building ARM...
+
+make -w all > make.out 2>&1
+
+date
+echo Installing ARM...
+
+rm -f /bin/ln.exe
+make -w install-binutils install-gcc install-gas install-ld install-gdb install-make > install.out 2>&1
+make -w install-bison install-byacc install-flex install-diff install-patch >> install.out 2>&1
+cp /bin/ln.exe_saved /bin/ln.exe
+
+date
+echo Configuring Thumb...
+
+cd /bld_thumb
+rm -rf /bld_thumb/*
+
+/src/configure -v \
+	--prefix=/epoc32/gcc \
+	--exec-prefix=/epoc32/gcc \
+	--target=thumb-epoc-pe >configure.out 2>&1
+
+date
+echo Building Thumb GCC...
+
+make -w all-gcc > make.out 2>&1
+
+date
+echo Installing Thumb GCC...
+
+rm -f /bin/ln.exe
+make -w install-binutils install-gcc install-gas install-ld > install.out 2>&1
+cp /bin/ln.exe_saved /bin/ln.exe
+
+date
+echo Renaming and adjusting...
+
+/src/epoc/reorg_arm
+
+date
+

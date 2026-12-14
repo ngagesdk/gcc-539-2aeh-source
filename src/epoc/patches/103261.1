@@ -1,0 +1,29 @@
+Wed Mar  1 16:09:40 2000  Nick Clifton  <nickc@cygnus.com>
+
+	* config/arm/arm.md (reload_inhi): Use DI mode for scratch
+	register to ensure that a real scratch value is available.
+
+Index: config/arm/arm.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.md,v
+retrieving revision 1.55.16.2
+diff -p -r1.55.16.2 arm.md
+*** arm.md	1999/11/24 06:56:45	1.55.16.2
+--- arm.md	2000/03/02 00:03:40
+***************
+*** 3097,3103 ****
+  (define_expand "reload_inhi"
+    [(parallel [(match_operand:HI 0 "s_register_operand" "=r")
+  	      (match_operand:HI 1 "reload_memory_operand" "o")
+! 	      (match_operand:SI 2 "s_register_operand" "=&r")])]
+    "TARGET_SHORT_BY_BYTES"
+    "
+    arm_reload_in_hi (operands);
+--- 3097,3103 ----
+  (define_expand "reload_inhi"
+    [(parallel [(match_operand:HI 0 "s_register_operand" "=r")
+  	      (match_operand:HI 1 "reload_memory_operand" "o")
+! 	      (match_operand:DI 2 "s_register_operand" "=&r")])]
+    "TARGET_SHORT_BY_BYTES"
+    "
+    arm_reload_in_hi (operands);

@@ -1,0 +1,57 @@
+@chapter Known/potential Problems in the B19 Release
+
+@section Windows 95 freezing up
+Control-c's in bash under Win 95 can lock up the Win 95 kernel,
+freezing your machine.  This problem can be fixed if you are running
+the OSR2 version of Win 95 by installing the USB patch available on
+OSR2 CDs or on MSDN subscription CDs.  More information about OSR2
+and the USB patch is available from
+@file{http://www.compuclinic.com/osr2faq/index.html}.
+
+@section Long pause occurs randomly in bash
+It has been reported that bash will hang for several seconds upon
+occasion.  We are looking into this problem.  It does not
+seem to occur when bash is started under a command prompt.
+Reportedly, if you specify the 'Start in' directory in the shortcut,
+the problem goes away.  You should also check that you do not have
+the MAILCHECK environment variable set since that makes bash check
+for mail before every primary prompt.
+
+@section Programs can't deal with // pathname scheme in arguments
+gcc and other tools aren't fully compatible with the current pathname
+scheme: it can't grok an argument of -I//d/foo which means it is vital
+that when attempting to self-host, that only normal paths with single
+slashes are used.
+
+@section DOS special filenames
+Files cannot be named com1, lpt1, or aux (to name a few); either as
+the root filename or as the extension part.  If you do, you'll have
+trouble.  Unix programs don't avoid these names which can make things
+interesting.  Eg, the perl distribution has a file called @code{aux.sh}.
+The perl configuration tries to make sure that @code{aux.sh} is there,
+but an operation on a file with the magic letters 'aux' in it will hang.
+
+@section Stripping dlls
+
+Dll's with a .reloc section can't be stripped,
+if they are built using the default B19 linker.  This is because
+removing the .stab and .stabstr sections creates a hole in the image
+that the run time linker can't deal with.  The easiest workaround is
+to link your dll with -s.
+
+@section User defined mallocs.
+If you define a function called @code{malloc} in your own code, and link
+with the DLL, the DLL @emph{will} call your @code{malloc}.  Needless to
+say, you will run into serious problems if your malloc is buggy.
+
+If you run any programs from the DOS command prompt, rather than from in
+bash, the DLL will try and expand the wildcards on the command line.
+This process uses @code{malloc} @emph{before} your main line is started.
+If you have written your own @code{malloc} to need some initialization
+to occur after @code{main} is called, then this will surely break.
+
+@section Mixed case filenames.
+The perl config causes some other problems too; the config<foo>.SH
+scripts generate a file called "Makefile", and use and delete a file
+called "makefile" on the way.  Because of the Win32 API's case
+insensitivity, this will nuke Makefile, leaving you with nothing.

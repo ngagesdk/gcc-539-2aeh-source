@@ -1,0 +1,192 @@
+[[ Withdrawn - use 100627.3 instead ]]
+
+Author:  Catherine Moore <clm@cygnus.com> at symb-internet
+Date:    06/05/99  20:20
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+CC: clm@cygnus.com at SYMB-INTERNET
+Subject: Re: State of 100627 (was Re: CR 100844-CR-1)  
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  I am attaching the patch that I discussed in my earlier email.  I'm
+still testing but I thought that you might like to have it as soon as
+possible.  Let me know how it goes.
+
+  One of the changes that I made was to separate the arm-epoch-pe bfd
+vectors from the arm-epoch-pei bfd vectors.  I need to double check 
+this change and I won't be able to do that until tomorrow.  So, I may
+need to tweak the patch slightly.  I'll let you know.
+
+Thanks,
+Catherine Moore
+clm@cygnus.com
+
+
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.5
+diff -p -r1.54.20.5 coff-arm.c
+*** coff-arm.c        1999/05/05 21:22:07        1.54.20.5
+--- coff-arm.c        1999/05/07 03:09:51
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1618,1624 ****
+    return true;
+  }
+  
+- #ifndef COFF_WITH_PE
+  boolean
+  bfd_arm_allocate_interworking_sections (info) 
+       struct bfd_link_info * info;
+--- 1618,1623 ----
+*************** bfd_arm_process_before_allocation (abfd,
+*** 1967,1973 ****
+    return true;
+  }
+  
+- #endif /* ! COFF_WITH_PE */
+  
+  #define coff_bfd_reloc_type_lookup                 coff_arm_reloc_type_lookup
+  #define coff_relocate_section                         
+coff_arm_relocate_section
+--- 1966,1971 ----
+Index: config.bfd
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/config.bfd,v
+retrieving revision 1.190.4.1.2.1
+diff -p -r1.190.4.1.2.1 config.bfd
+*** config.bfd        1999/03/31 14:54:24        1.190.4.1.2.1
+--- config.bfd        1999/05/07 03:09:55
+*************** case "${targ}" in
+*** 86,96 ****
+    arm-*-riscix*)
+      targ_defvec=riscix_vec
+      ;;
+!   arm-epoc-pe*)
+      targ_defvec=arm_epoc_pe_little_vec
+!     targ_selvecs="arm_epoc_pe_little_vec arm_epoc_pe_big_vec arm_epoc_pei_little_vec arm_epoc_pei_big_vec"
+      targ_underscore=no
+      ;;
+    arm-*-pe*)
+      targ_defvec=armpe_little_vec
+      targ_selvecs="armpe_little_vec armpe_big_vec armpei_little_vec 
+armpei_big_vec"
+--- 86,104 ----
+    arm-*-riscix*)
+      targ_defvec=riscix_vec
+      ;;
+! 
+!   arm-epoc-pe)
+      targ_defvec=arm_epoc_pe_little_vec
+!     targ_selvecs="arm_epoc_pe_little_vec arm_epoc_pe_big_vec"
+      targ_underscore=no
+      ;;
++ 
++   arm-epoc-pei)
++     targ_defvec=arm_epoc_pe_little_vec
++     targ_selvecs="arm_epoc_pei_little_vec arm_epoc_pei_big_vec"
++     targ_underscore=no
++     ;;
++ 
+    arm-*-pe*)
+      targ_defvec=armpe_little_vec
+      targ_selvecs="armpe_little_vec armpe_big_vec armpei_little_vec 
+armpei_big_vec"
+Index: configure
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure,v
+retrieving revision 1.173.4.2.2.2
+diff -p -r1.173.4.2.2.2 configure
+*** configure        1999/03/31 14:54:28        1.173.4.2.2.2
+--- configure        1999/05/07 03:10:23
+*************** do
+*** 4464,4471 ****
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo" ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+--- 4464,4471 ----
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+Index: configure.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure.in,v
+retrieving revision 1.310.4.2.2.2
+diff -p -r1.310.4.2.2.2 configure.in
+*** configure.in        1999/03/31 14:54:25        1.310.4.2.2.2
+--- configure.in        1999/05/07 03:10:30
+*************** do
+*** 404,411 ****
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo" ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+--- 404,411 ----
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+Index: pe.em
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/emultempl/pe.em,v
+retrieving revision 1.37.22.1
+diff -p -r1.37.22.1 pe.em
+*** pe.em        1998/11/24 00:07:26        1.37.22.1
+--- pe.em        1999/05/07 03:11:17
+*************** gld_${EMULATION_NAME}_after_open ()
+*** 461,467 ****
+    pe_data (output_bfd)->pe_opthdr = pe;
+    pe_data (output_bfd)->dll = init[DLLOFF].value;
+  
+! #ifdef TARGET_IS_armpe
+    {
+      /* Find a BFD that can hold the interworking stubs.  */
+      LANG_FOR_EACH_INPUT_STATEMENT (is)
+--- 461,467 ----
+    pe_data (output_bfd)->pe_opthdr = pe;
+    pe_data (output_bfd)->dll = init[DLLOFF].value;
+  
+! #if defined(TARGET_IS_armpe) || defined(TARGET_IS_arm_epoc_pe)
+    {
+      /* Find a BFD that can hold the interworking stubs.  */
+      LANG_FOR_EACH_INPUT_STATEMENT (is)
+*************** gld_${EMULATION_NAME}_before_allocation(
+*** 493,499 ****
+    ppc_allocate_toc_section (&link_info);
+  #endif /* TARGET_IS_ppcpe */
+  
+! #ifdef TARGET_IS_armpe
+    /* FIXME: we should be able to set the size of the interworking stub
+       section.
+  
+--- 493,499 ----
+    ppc_allocate_toc_section (&link_info);
+  #endif /* TARGET_IS_ppcpe */
+  
+! #if defined(TARGET_IS_armpe) || defined(TARGET_IS_arm_epoc_pe)
+    /* FIXME: we should be able to set the size of the interworking stub
+       section.
+  
+

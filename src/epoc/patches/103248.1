@@ -1,0 +1,52 @@
+Hi William,
+
+  First of all this is not a bug.  The compiler is generating working
+  code.  Normally I would treat such requests for better optimisations
+  as enhancement requests and pass them on to our sales people to
+  handle.
+
+  Secondly, this kind of problem is very likely to keep on arising in
+  one form or another.  The psion-98r2 toolchain is now really quite
+  old now and there have been a number of less-than-perfect patches
+  applied to it.  I would like once again to urge you to consider
+  upgrading to a newer toolchain, which I belive will be easier to
+  support.
+
+  Thirdly, here is a patch.  By changing the register order in
+  RELOAD_ALLOC_ORDER I was able to workaround the problem reported in
+  this case whilst still maintaining the fix for 102963.  Please let
+  me know if it works for you.
+
+Cheers
+	Nick
+
+Wed Mar 22 16:43:09 2000  Nick Clifton  <nickc@cygnus.com>
+
+	* config/arm/thumb.h (RELOAD_ALLOC_ORDER): Change order of
+	non-arg lo registers.
+
+
+Index: gcc/config/arm/thumb.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.h,v
+retrieving revision 1.15.14.4
+diff -p -r1.15.14.4 thumb.h
+*** thumb.h	2000/02/25 11:33:41	1.15.14.4
+--- thumb.h	2000/03/23 00:34:49
+*************** extern char * structure_size_string;
+*** 463,469 ****
+    1,1,1,1,1			\
+  }
+
+! #define RELOAD_ALLOC_ORDER {4, 5, 6, 7, 8, 9, 10, 12, 3, 2, 1, 0, 11, 13, 14, 15, 16}
+
+  #define HARD_REGNO_NREGS(REGNO,MODE)		\
+    ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1)	\
+--- 463,469 ----
+    1,1,1,1,1			\
+  }
+
+! #define RELOAD_ALLOC_ORDER {7, 6, 5, 4, 8, 9, 10, 12, 3, 2, 1, 0, 11, 13, 14, 15, 16}
+
+  #define HARD_REGNO_NREGS(REGNO,MODE)		\
+    ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1)	\

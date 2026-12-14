@@ -1,0 +1,558 @@
+15/03/99
+Updated later to use comptypes(x,y,1) in place of same_type_p(x,y)
+
+Author:  Jason Merrill <jason@cygnus.com> at symb-internet
+Date:    14/03/99  01:50
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Re: gcc/19428: typedef causes incorrect name mangling 
+------------------------------- Message Contents -------------------------------
+
+        `Jason Merrill' changed the state to `feedback'.
+
+
+State-Changed-From-To: open-feedback
+State-Changed-By: jason
+State-Changed-When: Sun Mar 14 01:49:53 1999
+State-Changed-Why:
+Here's a fix; sorry about the delay.
+
+1999-03-13  Jason Merrill  <jason@yorick.cygnus.com>
+
+        * method.c (try_old_backref): Renamed from flush_repeats.  Use
+        same_type_p.  Don't try to handle repeats.  Return success.
+        (is_back_referenceable_type): Return 0 if TYPE_FOR_JAVA.  Support
+        calls from old-style code, too.
+        (build_mangled_name): Use same_type_p.  Remove support for old-style 
+        repeats, which have been disabled since 2.7.2.  Don't mess with 
+        TREE_USED.
+        (build_decl_overload_real): Don't mess with TREE_USED.
+
+Index: method.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/cp/method.c,v
+retrieving revision 1.208.8.1
+diff -c -p -r1.208.8.1 method.c
+*** method.c        1998/09/21 08:04:18        1.208.8.1
+--- method.c        1999/03/14 09:46:54
+*************** static char *scratch_firstobj;
+*** 57,63 ****
+  
+  static void icat PROTO((HOST_WIDE_INT));
+  static void dicat PROTO((HOST_WIDE_INT, HOST_WIDE_INT));
+! static void flush_repeats PROTO((int, tree));
+  static void build_overload_identifier PROTO((tree));
+  static void build_overload_nested_name PROTO((tree));
+  static void build_overload_int PROTO((tree, int));
+--- 57,63 ----
+  
+  static void icat PROTO((HOST_WIDE_INT));
+  static void dicat PROTO((HOST_WIDE_INT, HOST_WIDE_INT));
+! static int try_old_backref PROTO((tree));
+  static void build_overload_identifier PROTO((tree));
+  static void build_overload_nested_name PROTO((tree));
+  static void build_overload_int PROTO((tree, int));
+*************** dicat (lo, hi)
+*** 298,325 ****
+    OB_PUTC ('0' + ulo);
+  }
+  
+! static __inline void
+! flush_repeats (nrepeats, type)
+!      int nrepeats;
+       tree type;
+  {
+    int tindex = 0;
+  
+!   while (typevec[tindex] != type)
+!     tindex++;
+  
+!   if (nrepeats > 1)
+!     {
+!       OB_PUTC ('N');
+!       icat (nrepeats);
+!       if (nrepeats > 9)
+!         OB_PUTC ('_');
+!     }
+!   else
+!     OB_PUTC ('T');
+    icat (tindex);
+    if (tindex > 9)
+      OB_PUTC ('_');
+  }
+  
+  /* Returns nonzero iff this is a type to which we will want to make
+--- 298,330 ----
+    OB_PUTC ('0' + ulo);
+  }
+  
+! /* Old mangling style:  If TYPE has already been used in the parameter list,
+!    emit a backward reference and return non-zero; otherwise, return 0.  */
+! 
+! static __inline int
+! try_old_backref (type)
+       tree type;
+  {
+    int tindex = 0;
+  
+!   if (! is_back_referenceable_type (type))
+!     return 0;
+  
+!   /* The entry for this parm is at maxtype-1, so don't look there for
+!      something to repeat.  */
+!   for (tindex = 0; tindex < maxtype - 1; ++tindex)
+!     if (comptypes (typevec[tindex], type, 1))
+!       break;
+! 
+!   if (tindex == maxtype - 1)
+!     return 0;
+! 
+!   OB_PUTC ('T');
+    icat (tindex);
+    if (tindex > 9)
+      OB_PUTC ('_');
++ 
++   return 1;
+  }
+  
+  /* Returns nonzero iff this is a type to which we will want to make
+*************** int
+*** 329,336 ****
+  is_back_referenceable_type (type)
+       tree type;
+  {
+!   if (btypelist == NULL)
+!     /* We're not generating any back-references.  */
+      return 0;
+  
+    switch (TREE_CODE (type)) 
+--- 334,341 ----
+  is_back_referenceable_type (type)
+       tree type;
+  {
+!   /* For some reason, the Java folks don't want back refs on these.  */
+!   if (TYPE_FOR_JAVA (type))
+      return 0;
+  
+    switch (TREE_CODE (type)) 
+*************** build_mangled_name (parmtypes, begin, en
+*** 1069,1088 ****
+        for (; parmtypes && parmtypes != void_list_node;
+             parmtypes = TREE_CHAIN (parmtypes))
+          {
+!           tree parmtype = canonical_type_variant (TREE_VALUE (parmtypes));
+  
+            if (old_style_repeats)
+              {
+                /* Every argument gets counted.  */
+                my_friendly_assert (maxtype < typevec_size, 387);
+                typevec[maxtype++] = parmtype;
+              }
+! 
+!           if (parmtype == last_type)
+              {
+!               if (flag_do_squangling 
+!                   || (old_style_repeats && TREE_USED (parmtype)
+!                       && !TYPE_FOR_JAVA (parmtype)))
+                  {
+                    /* The next type is the same as this one.  Keep
+                       track of the repetition, and output the repeat
+--- 1074,1098 ----
+        for (; parmtypes && parmtypes != void_list_node;
+             parmtypes = TREE_CHAIN (parmtypes))
+          {
+!           /* We used to call canonical_type_variant here, but that isn't
+!              good enough; it doesn't handle pointers to typedef types.  So
+!              we can't just set TREE_USED to say we've seen a type already;
+!              we have to check each of the earlier types with same_type_p.  */
+!           tree parmtype = TREE_VALUE (parmtypes);
+  
+            if (old_style_repeats)
+              {
++               /* Note that for bug-compatibility with 2.7.2, we can't build
++                  up repeats.  So we call try_old_backref (formerly
++                  flush_repeats) every round, and only emit Tn codes.  */
++ 
+                /* Every argument gets counted.  */
+                my_friendly_assert (maxtype < typevec_size, 387);
+                typevec[maxtype++] = parmtype;
+              }
+!           else if (flag_do_squangling)
+              {
+!               if (last_type && comptypes (parmtype, last_type, 1))
+                  {
+                    /* The next type is the same as this one.  Keep
+                       track of the repetition, and output the repeat
+*************** build_mangled_name (parmtypes, begin, en
+*** 1090,1138 ****
+                    nrepeats++;
+                    continue;
+                  }
+!             }
+!           else if (nrepeats != 0)
+!             {
+!               /* Indicate how many times the previous parameter was
+!                  repeated.  */
+!               if (old_style_repeats)
+!                 flush_repeats (nrepeats, last_type);
+!               else
+!                 issue_nrepeats (nrepeats, last_type);
+!               nrepeats = 0;
+!             }
+!           
+!           last_type = parmtype;
+! 
+!           if (old_style_repeats)
+!             {
+!               if (nrepeats)
+                  {
+!                   flush_repeats (nrepeats, last_type);
+!                   nrepeats = 0;
+!                 }
+! 
+!               if (TREE_USED (parmtype))
+!                 {
+! #if 0
+!                   /* We can turn this on at some point when we want
+!                      improved symbol mangling.  */
+!                   nrepeats++;
+! #else
+!                   /* This is bug compatible with 2.7.x  */
+!                   flush_repeats (nrepeats, parmtype);
+! #endif
+                    nrepeats = 0;
+-                   continue;
+                  }
+-               
+-               /* Only cache types which take more than one character.  */
+-               if ((parmtype != TYPE_MAIN_VARIANT (parmtype)
+-                    || (TREE_CODE (parmtype) != INTEGER_TYPE
+-                        && TREE_CODE (parmtype) != REAL_TYPE))
+-                   && ! TYPE_FOR_JAVA (parmtype))
+-                 TREE_USED (parmtype) = 1;
+              }
+  
+            /* Output the PARMTYPE.  */
+            build_mangled_name_for_type_with_Gcode (parmtype, 1);
+--- 1100,1118 ----
+                    nrepeats++;
+                    continue;
+                  }
+!               else if (nrepeats != 0)
+                  {
+!                   /* Indicate how many times the previous parameter was
+!                      repeated.  */
+!                   issue_nrepeats (nrepeats, last_type);
+                    nrepeats = 0;
+                  }
+              }
++           
++           last_type = parmtype;
++ 
++           if (old_style_repeats && try_old_backref (parmtype))
++             continue;
+  
+            /* Output the PARMTYPE.  */
+            build_mangled_name_for_type_with_Gcode (parmtype, 1);
+*************** build_mangled_name (parmtypes, begin, en
+*** 1142,1151 ****
+           necessary.  */
+        if (nrepeats != 0)
+          {
+!           if (old_style_repeats)
+!             flush_repeats (nrepeats, last_type);
+!           else
+!             issue_nrepeats (nrepeats, last_type);
+            nrepeats = 0;
+          }
+  
+--- 1122,1128 ----
+           necessary.  */
+        if (nrepeats != 0)
+          {
+!           issue_nrepeats (nrepeats, last_type);
+            nrepeats = 0;
+          }
+  
+*************** build_decl_overload_real (dname, parms, 
+*** 1582,1593 ****
+              {
+                my_friendly_assert (maxtype < typevec_size, 387);
+                typevec[maxtype++] = this_type;
+-               TREE_USED (this_type) = 1;
+- 
+-               /* By setting up PARMS in this way, the loop below will
+-                  automatically clear TREE_USED on THIS_TYPE.  */
+-               parms = temp_tree_cons (NULL_TREE, this_type,
+-                                       TREE_CHAIN (parms));
+              }
+  
+            if (TREE_CHAIN (parms))
+--- 1559,1564 ----
+*************** build_decl_overload_real (dname, parms, 
+*** 1608,1627 ****
+            build_mangled_name (parms, 0, 0);
+          }
+  
+!       if (!flag_do_squangling)     /* Deallocate typevec array */
+!         {
+!           tree t = parms;
+!           typevec = NULL;
+!           while (t)
+!             {
+!               tree temp = TREE_VALUE (t);
+!               TREE_USED (temp) = 0;
+!               /* clear out the type variant in case we used it */
+!               temp = canonical_type_variant (temp);
+!               TREE_USED (temp) = 0;
+!               t = TREE_CHAIN (t);
+!             }
+!         }
+      }
+  
+    if (ret_type != NULL_TREE && for_method != 2)
+--- 1579,1587 ----
+            build_mangled_name (parms, 0, 0);
+          }
+  
+!       if (!flag_do_squangling)
+!         /* Deallocate typevec array.  */
+!         typevec = NULL;
+      }
+  
+    if (ret_type != NULL_TREE && for_method != 2)
+
+ 
+
+
+        `Jason Merrill' changed the state to `feedback'.
+
+
+State-Changed-From-To: feedback-feedback
+State-Changed-By: jason
+State-Changed-When: Tue Mar 16 19:43:46 1999
+State-Changed-Why:
+Ack.  Here's a (hopefully) final patch, to be applied after the two earlier
+ones:
+
+1999-03-16  Jason Merrill  <jason@yorick.cygnus.com>
+
+        * method.c (old_backref_index): Split out...
+        (flush_repeats): From here.  Rename back from try_old_backref.
+        (build_mangled_name): Put back some old-style repeat handling.
+
+Index: method.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/cp/method.c,v
+retrieving revision 1.208.8.1.2.2
+diff -c -p -r1.208.8.1.2.2 method.c
+*** method.c        1999/03/16 18:19:47        1.208.8.1.2.2
+--- method.c        1999/03/17 03:42:36
+*************** static char *scratch_firstobj;
+*** 57,63 ****
+  
+  static void icat PROTO((HOST_WIDE_INT));
+  static void dicat PROTO((HOST_WIDE_INT, HOST_WIDE_INT));
+! static int try_old_backref PROTO((tree));
+  static void build_overload_identifier PROTO((tree));
+  static void build_overload_nested_name PROTO((tree));
+  static void build_overload_int PROTO((tree, int));
+--- 57,64 ----
+  
+  static void icat PROTO((HOST_WIDE_INT));
+  static void dicat PROTO((HOST_WIDE_INT, HOST_WIDE_INT));
+! static int old_backref_index PROTO((tree));
+! static int flush_repeats PROTO((int, tree));
+  static void build_overload_identifier PROTO((tree));
+  static void build_overload_nested_name PROTO((tree));
+  static void build_overload_int PROTO((tree, int));
+*************** dicat (lo, hi)
+*** 298,314 ****
+    OB_PUTC ('0' + ulo);
+  }
+  
+! /* Old mangling style:  If TYPE has already been used in the parameter list,
+!    emit a backward reference and return non-zero; otherwise, return 0.  */
+  
+  static __inline int
+! try_old_backref (type)
+       tree type;
+  {
+    int tindex = 0;
+  
+    if (! is_back_referenceable_type (type))
+!     return 0;
+  
+    /* The entry for this parm is at maxtype-1, so don't look there for
+       something to repeat.  */
+--- 299,314 ----
+    OB_PUTC ('0' + ulo);
+  }
+  
+! /* Returns the index of TYPE in the typevec, or -1 if it's not there.  */
+  
+  static __inline int
+! old_backref_index (type)
+       tree type;
+  {
+    int tindex = 0;
+  
+    if (! is_back_referenceable_type (type))
+!     return -1;
+  
+    /* The entry for this parm is at maxtype-1, so don't look there for
+       something to repeat.  */
+*************** try_old_backref (type)
+*** 317,325 ****
+        break;
+  
+    if (tindex == maxtype - 1)
+!     return 0;
+  
+!   OB_PUTC ('T');
+    icat (tindex);
+    if (tindex > 9)
+      OB_PUTC ('_');
+--- 317,356 ----
+        break;
+  
+    if (tindex == maxtype - 1)
+!     return -1;
+! 
+!   return tindex;
+! }
+! 
+! /* Old mangling style:  If TYPE has already been used in the parameter list,
+!    emit a backward reference and return non-zero; otherwise, return 0.
+! 
+!    NREPEATS is the number of repeats we've recorded of this type, or 0 if
+!    this is the first time we've seen it and we're just looking to see if
+!    it had been used before.  */
+! 
+! static __inline int
+! flush_repeats (nrepeats, type)
+!      int nrepeats;
+!      tree type;
+! {
+!   int tindex = old_backref_index (type);
+! 
+!   if (tindex == -1)
+!     {
+!       my_friendly_assert (nrepeats == 0, 990316);
+!       return 0;
+!     }
+  
+!   if (nrepeats > 1)
+!     {
+!       OB_PUTC ('N');
+!       icat (nrepeats);
+!       if (nrepeats > 9)
+!         OB_PUTC ('_');
+!     }
+!   else
+!     OB_PUTC ('T');
+    icat (tindex);
+    if (tindex > 9)
+      OB_PUTC ('_');
+*************** build_mangled_name (parmtypes, begin, en
+*** 1082,1117 ****
+  
+            if (old_style_repeats)
+              {
+-               /* Note that for bug-compatibility with 2.7.2, we can't build
+-                  up repeats.  So we call try_old_backref (formerly
+-                  flush_repeats) every round, and only emit Tn codes.  */
+- 
+                /* Every argument gets counted.  */
+                my_friendly_assert (maxtype < typevec_size, 387);
+                typevec[maxtype++] = parmtype;
+              }
+!           else if (flag_do_squangling)
+              {
+!               if (last_type && comptypes (parmtype, last_type, 1))
+                  {
+                    /* The next type is the same as this one.  Keep
+                       track of the repetition, and output the repeat
+                       count later.  */
+                    nrepeats++;
+                    continue;
+-                 }
+-               else if (nrepeats != 0)
+-                 {
+-                   /* Indicate how many times the previous parameter was
+-                      repeated.  */
+-                   issue_nrepeats (nrepeats, last_type);
+-                   nrepeats = 0;
+                  }
+              }
+            
+            last_type = parmtype;
+  
+!           if (old_style_repeats && try_old_backref (parmtype))
+              continue;
+  
+            /* Output the PARMTYPE.  */
+--- 1113,1153 ----
+  
+            if (old_style_repeats)
+              {
+                /* Every argument gets counted.  */
+                my_friendly_assert (maxtype < typevec_size, 387);
+                typevec[maxtype++] = parmtype;
+              }
+! 
+!           if (last_type && comptypes (parmtype, last_type, 1))
+              {
+!               if (flag_do_squangling 
+!                   || (old_style_repeats
+!                       && is_back_referenceable_type (parmtype)))
+                  {
+                    /* The next type is the same as this one.  Keep
+                       track of the repetition, and output the repeat
+                       count later.  */
+                    nrepeats++;
+                    continue;
+                  }
+              }
++           else if (nrepeats != 0)
++             {
++               /* Indicate how many times the previous parameter was
++                  repeated.  */
++               if (old_style_repeats)
++                 flush_repeats (nrepeats, last_type);
++               else
++                 issue_nrepeats (nrepeats, last_type);
++               nrepeats = 0;
++             }
+            
+            last_type = parmtype;
+  
+!           /* Note that for bug-compatibility with 2.7.2, we can't build up
+!              repeats of types other than the most recent one.  So we call
+!              flush_repeats every round, if we get this far.  */
+!           if (old_style_repeats && flush_repeats (0, parmtype))
+              continue;
+  
+            /* Output the PARMTYPE.  */
+*************** build_mangled_name (parmtypes, begin, en
+*** 1122,1128 ****
+           necessary.  */
+        if (nrepeats != 0)
+          {
+!           issue_nrepeats (nrepeats, last_type);
+            nrepeats = 0;
+          }
+  
+--- 1158,1167 ----
+           necessary.  */
+        if (nrepeats != 0)
+          {
+!           if (old_style_repeats)
+!             flush_repeats (nrepeats, last_type);
+!           else
+!             issue_nrepeats (nrepeats, last_type);
+            nrepeats = 0;
+          }
+  
+
+

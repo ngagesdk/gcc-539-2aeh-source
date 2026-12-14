@@ -1,0 +1,599 @@
+Hmm, 
+
+  The reason for the underscore problems is because the
+GCC port is confused about whether the target should support leading underscores or not.  In general both
+COFF and PE should have leading underscores. as otherwise there is no way to distinguish between symbols created by the user (from their program) and
+symbols created by the toolchain (eg register names).
+
+Do you really need to define -fno-leading-underscores ?
+
+If you really do then the patch below ought to fix the GCC build problems.  This is not the end of the story however.  If you really must omit the leading underscores then the BFD library needs to be aware of this, which means that the linker and GAS also need to be modified as well.  The patches below also take of this, which makes the whole thing a lot more complicated.
+
+Let me know how you get on.
+
+Cheers
+  Nick
+----------------------------------------------------
+Index: bfd/coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.57
+diff -p -w -r1.57 coff-arm.c
+*** coff-arm.c        1999/02/17 13:19:50        1.57
+--- coff-arm.c        1999/03/31 01:17:05
+*************** coff_arm_reloc (abfd, reloc_entry, symbo
+*** 184,190 ****
+--- 184,192 ----
+  /* If USER_LABEL_PREFIX is defined as "_" (see coff_arm_is_local_label_name()
+     in this file), then TARGET_UNDERSCORE should be defined, otherwise it
+     should not.  */
++ #ifndef TARGET_UNDERSCORE
+  #define TARGET_UNDERSCORE '_'
++ #endif
+  
+  #ifndef PCRELOFFSET
+  #define PCRELOFFSET true
+*************** coff_arm_copy_private_bfd_data (src, des
+*** 2263,2269 ****
+--- 2265,2273 ----
+  /* Note:  the definitions here of LOCAL_LABEL_PREFIX and USER_LABEL_PREIFX
+   *must* match the definitions in gcc/config/arm/coff.h and semi.h */
+  #define LOCAL_LABEL_PREFIX "."
++ #ifndef USER_LABEL_PREFIX
+  #define USER_LABEL_PREFIX "_"
++ #endif
+  
+  static boolean
+  coff_arm_is_local_label_name (abfd, name)
+Index: bfd/config.bfd
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/config.bfd,v
+retrieving revision 1.201
+diff -p -w -r1.201 config.bfd
+*** config.bfd        1999/03/25 11:39:56        1.201
+--- config.bfd        1999/03/31 01:17:16
+*************** case "${targ}" in
+*** 92,97 ****
+--- 92,102 ----
+    arm-*-riscix*)
+      targ_defvec=riscix_vec
+      ;;
++   arm-epoc-pe*)
++     targ_defvec=arm_epoc_pe_little_vec
++     targ_selvecs="arm_epoc_pe_little_vec arm_epoc_pe_big_vec arm_epoc_pei_little_vec arm_epoc_pei_big_vec"
++     targ_underscore=no
++     ;;
+    arm-*-pe*)
+      targ_defvec=armpe_little_vec
+      targ_selvecs="armpe_little_vec armpe_big_vec armpei_little_vec armpei_big_vec"
+*************** case "${targ}" in
+*** 132,143 ****
+      targ_defvec=bfd_elf32_littlearm_vec
+      targ_selvecs=bfd_elf32_bigarm_vec
+      ;;
+    thumb-*-pe*)
+      targ_defvec=armpe_little_vec
+      targ_selvecs="armpe_little_vec armpe_big_vec armpei_little_vec armpei_big_vec"
+      targ_underscore=yes
+      ;;
+- 
+    strongarm-*-elf)
+      targ_defvec=bfd_elf32_littlearm_vec
+      targ_selvecs=bfd_elf32_bigarm_vec
+--- 137,152 ----
+      targ_defvec=bfd_elf32_littlearm_vec
+      targ_selvecs=bfd_elf32_bigarm_vec
+      ;;
++   thumb-epoc-pe*)
++     targ_defvec=arm_epoc_pe_little_vec
++     targ_selvecs="arm_epoc_pe_little_vec arm_epoc_pe_big_vec arm_epoc_pei_little_vec arm_epoc_pei_big_vec"
++     targ_underscore=no
++     ;;
+    thumb-*-pe*)
+      targ_defvec=armpe_little_vec
+      targ_selvecs="armpe_little_vec armpe_big_vec armpei_little_vec armpei_big_vec"
+      targ_underscore=yes
+      ;;
+    strongarm-*-elf)
+      targ_defvec=bfd_elf32_littlearm_vec
+      targ_selvecs=bfd_elf32_bigarm_vec
+Index: bfd/configure
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure,v
+retrieving revision 1.188
+diff -p -w -r1.188 configure
+*** configure        1999/02/05 04:59:41        1.188
+--- configure        1999/03/31 01:17:23
+*************** do
+*** 5010,5015 ****
+--- 5010,5019 ----
+      armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
++     arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
++     arm_epoc_pe_big_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
++     arm_epoc_pei_little_vec)        tb="$tb epoc-pei-arm.lo cofflink.lo " ;;
++     arm_epoc_pei_big_vec)        tb="$tb epoc-pei-arm.lo cofflink.lo " ;;
+      aout0_big_vec)                tb="$tb aout0.lo aout32.lo" ;;
+      aout_arm_big_vec)                tb="$tb aout-arm.lo aout32.lo" ;;
+      aout_arm_little_vec)        tb="$tb aout-arm.lo aout32.lo" ;;
+Index: bfd/configure.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure.in,v
+retrieving revision 1.322
+diff -p -w -r1.322 configure.in
+*** configure.in        1999/02/05 04:59:42        1.322
+--- configure.in        1999/03/31 01:17:28
+*************** do
+*** 422,427 ****
+--- 422,431 ----
+      armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
++     arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
++     arm_epoc_pe_big_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
++     arm_epoc_pei_little_vec)        tb="$tb epoc-pei-arm.lo cofflink.lo " ;;
++     arm_epoc_pei_big_vec)        tb="$tb epoc-pei-arm.lo cofflink.lo " ;;
+      aout0_big_vec)                tb="$tb aout0.lo aout32.lo" ;;
+      aout_arm_big_vec)                tb="$tb aout-arm.lo aout32.lo" ;;
+      aout_arm_little_vec)        tb="$tb aout-arm.lo aout32.lo" ;;
+*** /dev/null        Tue May  5 13:32:27 1998
+--- bfd/epoc-pe-arm.c        Tue Mar 30 15:02:58 1999
+***************
+*** 0 ****
+--- 1,30 ----
++ /* BFD back-end for ARM EPOC PE files.
++    Copyright 1999 Free Software Foundation, Inc.
++ 
++ This file is part of BFD, the Binary File Descriptor library.
++ 
++ This program is free software; you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation; either version 2 of the License, or
++ (at your option) any later version.
++ 
++ This program is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++ 
++ You should have received a copy of the GNU General Public License
++ along with this program; if not, write to the Free Software
++ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
++ 
++ #define TARGET_UNDERSCORE    0
++ #define USER_LABEL_PREFIX    ""
++ 
++ #define TARGET_LITTLE_SYM    arm_epoc_pe_little_vec
++ #define TARGET_LITTLE_NAME   "epoc-pe-arm-little"
++ #define TARGET_BIG_SYM       arm_epoc_pe_big_vec
++ #define TARGET_BIG_NAME      "epoc-pe-arm-big"
++ 
++ 
++ #include "pe-arm.c"
++ 
+*** /dev/null        Tue May  5 13:32:27 1998
+--- bfd/epoc-pei-arm.c        Tue Mar 30 15:03:13 1999
+***************
+*** 0 ****
+--- 1,29 ----
++ /* BFD back-end for ARM EPOC PE IMAGE COFF files.
++    Copyright 1999 Free Software Foundation, Inc.
++ 
++ This file is part of BFD, the Binary File Descriptor library.
++ 
++ This program is free software; you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation; either version 2 of the License, or
++ (at your option) any later version.
++ 
++ This program is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++ 
++ You should have received a copy of the GNU General Public License
++ along with this program; if not, write to the Free Software
++ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
++ 
++ #define TARGET_UNDERSCORE    0
++ #define USER_LABEL_PREFIX    ""
++ 
++ #define TARGET_LITTLE_SYM    arm_epoc_pei_little_vec
++ #define TARGET_LITTLE_NAME   "epoc-pei-arm-little"
++ #define TARGET_BIG_SYM       arm_epoc_pei_big_vec
++ #define TARGET_BIG_NAME      "epoc-pei-arm-big"
++ 
++ #include "pei-arm.c"
++ 
+Index: bfd/pe-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/pe-arm.c,v
+retrieving revision 1.6
+diff -p -w -r1.6 pe-arm.c
+*** pe-arm.c        1996/06/20 23:59:02        1.6
+--- pe-arm.c        1999/03/31 01:17:54
+*************** Foundation, Inc., 59 Temple Place - Suit
+*** 20,29 ****
+--- 20,31 ----
+  #include "bfd.h"
+  #include "sysdep.h"
+  
++ #ifndef TARGET_LITTLE_SYM
+  #define TARGET_LITTLE_SYM    armpe_little_vec
+  #define TARGET_LITTLE_NAME   "pe-arm-little"
+  #define TARGET_BIG_SYM       armpe_big_vec
+  #define TARGET_BIG_NAME      "pe-arm-big"
++ #endif
+  
+  #define COFF_WITH_PE
+  #define PCRELOFFSET          true
+Index: bfd/pei-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/pei-arm.c,v
+retrieving revision 1.4
+diff -p -w -r1.4 pei-arm.c
+*** pei-arm.c        1996/05/02 02:28:01        1.4
+--- pei-arm.c        1999/03/31 01:17:59
+*************** Foundation, Inc., 59 Temple Place - Suit
+*** 20,29 ****
+--- 20,31 ----
+  #include "bfd.h"
+  #include "sysdep.h"
+  
++ #ifndef TARGET_LITTLE_SYM
+  #define TARGET_LITTLE_SYM  armpei_little_vec
+  #define TARGET_LITTLE_NAME "pei-arm-little"
+  #define TARGET_BIG_SYM     armpei_big_vec
+  #define TARGET_BIG_NAME    "pei-arm-big"
++ #endif
+  
+  #define IMAGE_BASE         NT_IMAGE_BASE
+  #define COFF_IMAGE_WITH_PE
+Index: bfd/targets.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/targets.c,v
+retrieving revision 1.260
+diff -p -w -r1.260 targets.c
+*** targets.c        1999/02/01 20:23:31        1.260
+--- targets.c        1999/03/31 01:18:06
+*************** extern const bfd_target armpe_little_vec
+*** 486,491 ****
+--- 486,495 ----
+  extern const bfd_target armpe_big_vec;
+  extern const bfd_target armpei_little_vec;
+  extern const bfd_target armpei_big_vec;
++ extern const bfd_target arm_epoc_pe_little_vec;
++ extern const bfd_target arm_epoc_pe_big_vec;
++ extern const bfd_target arm_epoc_pei_little_vec;
++ extern const bfd_target arm_epoc_pei_big_vec;
+  extern const bfd_target b_out_vec_big_host;
+  extern const bfd_target b_out_vec_little_host;
+  extern const bfd_target bfd_elf64_alpha_vec;
+*************** const bfd_target * const bfd_target_vect
+*** 756,761 ****
+--- 760,769 ----
+          &armpe_big_vec,
+          &armpei_little_vec,
+          &armpei_big_vec,
++         &arm_epoc_pe_little_vec,
++         &arm_epoc_pe_big_vec,
++         &arm_epoc_pei_little_vec,
++         &arm_epoc_pei_big_vec,
+          &icoff_big_vec,
+          &icoff_little_vec,
+          &ieee_vec,
+Index: gas/configure
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gas/configure,v
+retrieving revision 1.230
+diff -p -w -r1.230 configure
+*** configure        1999/02/19 14:39:08        1.230
+--- configure        1999/03/31 01:18:19
+*************** for this_target in $target $canon_target
+*** 1666,1671 ****
+--- 1666,1672 ----
+        arm-*-linux* | armv*-*-linux-gnu)        fmt=elf  em=linux ;;
+        arm-*-netbsd*)                        fmt=aout em=nbsd bfd_gas=yes ;;
+        arm-*-oabi | thumb-*-oabi)        fmt=elf ;;
++       arm-epoc-pe | thumb-epoc-pe)      fmt=coff em=epoc-pe ;;
+        arm-*-pe | thumb-*-pe)            fmt=coff em=pe ;;
+        arm-*-riscix*)                        fmt=aout em=riscix ;;
+  
+Index: gas/configure.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gas/configure.in,v
+retrieving revision 1.334
+diff -p -w -r1.334 configure.in
+*** configure.in        1999/02/17 13:48:14        1.334
+--- configure.in        1999/03/31 01:18:24
+*************** changequote([,])dnl
+*** 144,149 ****
+--- 144,150 ----
+        arm-*-linux* | armv*-*-linux-gnu)        fmt=elf  em=linux ;;
+        arm-*-netbsd*)                        fmt=aout em=nbsd bfd_gas=yes ;;
+        arm-*-oabi | thumb-*-oabi)        fmt=elf ;;
++       arm-epoc-pe | thumb-epoc-pe)      fmt=coff em=epoc-pe ;;
+        arm-*-pe | thumb-*-pe)            fmt=coff em=pe ;;
+        arm-*-riscix*)                        fmt=aout em=riscix ;;
+  
+Index: gas/config/tc-arm.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gas/config/tc-arm.h,v
+retrieving revision 1.36
+diff -p -w -r1.36 tc-arm.h
+*** tc-arm.h        1999/03/05 18:17:11        1.36
+--- tc-arm.h        1999/03/31 01:18:34
+***************
+*** 74,82 ****
+  #endif
+       
+  #ifdef OBJ_COFF
+! # ifdef TE_PE
+  #  define TC_FORCE_RELOCATION(x) ((x)->fx_r_type == BFD_RELOC_RVA)
+  #  define TARGET_FORMAT (target_big_endian ? "pe-arm-big" : "pe-arm-little")
+  # else
+  #  define TARGET_FORMAT (target_big_endian ? "coff-arm-big" : "coff-arm-little")
+  # endif
+--- 74,86 ----
+  #endif
+       
+  #ifdef OBJ_COFF
+! # if defined TE_PE
+  #  define TC_FORCE_RELOCATION(x) ((x)->fx_r_type == BFD_RELOC_RVA)
++ #   ifdef TE_EPOC
++ #    define TARGET_FORMAT (target_big_endian ? "epoc-pe-arm-big" : "epoc-pe-arm-little")
++ #   else
+  #    define TARGET_FORMAT (target_big_endian ? "pe-arm-big" : "pe-arm-little")
++ #   endif
+  # else
+  #  define TARGET_FORMAT (target_big_endian ? "coff-arm-big" : "coff-arm-little")
+  # endif
+*** /dev/null        Tue May  5 13:32:27 1998
+--- gas/config/te-epoc-pe.h        Tue Mar 30 16:33:55 1999
+***************
+*** 0 ****
+--- 1,8 ----
++ #define TE_PE
++ #define TE_EPOC
++ #define LEX_AT 1 /* can have @'s inside labels */
++ 
++ /* The PE format supports long section names.  */
++ #define COFF_LONG_SECTION_NAMES
++ 
++ #include "obj-format.h"
+Index: gcc/config/arm/epoc-pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/epoc-pe.h,v
+retrieving revision 1.2
+diff -p -w -r1.2 epoc-pe.h
+*** epoc-pe.h        1999/03/27 10:05:07        1.2
+--- epoc-pe.h        1999/03/31 01:19:37
+*************** Boston, MA 02111-1307, USA.  */
+*** 33,38 ****
+--- 33,41 ----
+  
+  #include "pe.h"
+  
++ #undef  USER_LABEL_PREFIX
++ #define USER_LABEL_PREFIX ""
++ 
+  #undef  SIZE_TYPE
+  #define SIZE_TYPE "unsigned int"
+  
+Index: gcc/config/arm/pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/pe.h,v
+retrieving revision 1.38
+diff -p -w -r1.38 pe.h
+*** pe.h        1999/03/23 17:03:51        1.38
+--- pe.h        1999/03/31 01:19:48
+***************
+*** 1,6 ****
+  /* CYGNUS LOCAL entire file */
+  /* Definitions of target machine for GNU compiler, for ARM with PE obj format.
+!    Copyright (C) 1995, 1996 Free Software Foundation, Inc.
+     Contributed by Doug Evans (dje@cygnus.com).
+     
+  This file is part of GNU CC.
+--- 1,6 ----
+  /* CYGNUS LOCAL entire file */
+  /* Definitions of target machine for GNU compiler, for ARM with PE obj format.
+!    Copyright (C) 1995, 1996, 1999 Free Software Foundation, Inc.
+     Contributed by Doug Evans (dje@cygnus.com).
+     
+  This file is part of GNU CC.
+Index: gcc/config/arm/t-epoc-pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/t-epoc-pe.h,v
+retrieving revision 1.2
+diff -p -w -r1.2 t-epoc-pe.h
+*** t-epoc-pe.h        1999/03/27 10:05:08        1.2
+--- t-epoc-pe.h        1999/03/31 01:19:55
+*************** Boston, MA 02111-1307, USA.  */
+*** 41,43 ****
+--- 41,47 ----
+  
+  #undef  CC1_SPEC
+  #define CC1_SPEC "-fno-leading-underscore -fvtable-thunks %{!DIN_GCC:-fno-rtti} %{!DIN_GCC:-fno-exceptions} -fcheck-new"
++ 
++ #undef  USER_LABEL_PREFIX
++ #define USER_LABEL_PREFIX ""
++ 
+Index: gcc/config/arm/tpe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/tpe.h,v
+retrieving revision 1.14
+diff -p -w -r1.14 tpe.h
+*** tpe.h        1999/03/23 17:03:51        1.14
+--- tpe.h        1999/03/31 01:20:00
+***************
+*** 1,7 ****
+  /* CYGNUS LOCAL (entire file) nickc/thumb-pe */
+  /* Definitions of target machine for GNU compiler,
+     for Thumb with PE object format.
+!    Copyright (C) 1998 Free Software Foundation, Inc.
+     Derived from arm/coff.h and arm/pe.h originally by Doug Evans (evans@cygnus.com).
+  
+  This file is part of GNU CC.
+--- 1,7 ----
+  /* CYGNUS LOCAL (entire file) nickc/thumb-pe */
+  /* Definitions of target machine for GNU compiler,
+     for Thumb with PE object format.
+!    Copyright (C) 1998, 1999 Free Software Foundation, Inc.
+     Derived from arm/coff.h and arm/pe.h originally by Doug Evans (evans@cygnus.com).
+  
+  This file is part of GNU CC.
+Index: ld/Makefile.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/Makefile.in,v
+retrieving revision 1.404
+diff -p -w -r1.404 Makefile.in
+*** Makefile.in        1999/02/16 21:57:00        1.404
+--- Makefile.in        1999/03/31 01:20:10
+*************** INCLUDES = -D_GNU_SOURCE -I. -I$(srcdir)
+*** 167,185 ****
+  BFDLIB = ../bfd/libbfd.la
+  LIBIBERTY = ../libiberty/libiberty.a
+  
+! ALL_EMULATIONS =          ea29k.o         eaixppc.o         eaixrs6.o         ealpha.o         earcelf.o         earmelf.o         earmelf_oabi.o         earmaoutb.o         earmaoutl.o         earmcoff.o         earmpe.o         ecoff_sparc.o         ed10velf.o         ed30velf.o         ed30v_e.o         ed30v_o.o         edelta68.o         eebmon29k.o         eelf32_sparc.o         eelf32b4300.o         eelf32bmip.o         eelf32ebmip.o         eelf32elmip.o         eelf32l4300.o         \
+          $(start-sanitize-r5900) \
+          eelf32l5900.o \
+          $(end-sanitize-r5900) \
+-         eelf32lmip.o         eelf32lppc.o         eelf32ppc.o         eelf_i386.o         egld960.o         egld960coff.o         eelf32fr30.o         ego32.o         eh8300.o         eh8300h.o         eh8300s.o         eh8500.o         eh8500b.o         eh8500c.o         eh8500m.o         eh8500s.o         ehp300bsd.o         ehp3hpux.o         ehppaelf.o         ei386aout.o \
+          $(start-sanitize-beos) \
+          ei386beos.o \
+          $(end-sanitize-beos) \
+-         ei386bsd.o         ei386coff.o         ei386go32.o         ei386linux.o         ei386lynx.o         ei386mach.o         ei386moss.o         ei386msdos.o         ei386nbsd.o         ei386nw.o         ei386pe.o         elnk960.o         em68k4knbsd.o         em68kaout.o         em68kaux.o         em68kcoff.o         em68kelf.o         em68klinux.o         em68klynx.o         em68knbsd.o         em68kpsos.o         em88kbcs.o         emipsbig.o         emipsbsd.o         emipsidt.o         emipsidtl.o         emipslit.o         emipslnews.o         enews.o         ens32knbsd.o         epc532macha.o         eppcmacos.o         eppcnw.o         eppcpe.o         eriscix.o         esa29200.o         esh.o         eshelf.o         eshlelf.o         eshl.o         esparcaout.o         esparclinux.o         esparclynx.o         esparcnbsd.o         est2000.o         esun3.o         esun4.o         etic30aout.o         etic30coff.o \
+          $(start-sanitize-tic80) \
+          etic80coff.o \
+          $(end-sanitize-tic80) \
+!         evanilla.o         evax.o         evsta.o         ew65.o         ez8001.o         ez8002.o
+  
+  
+  ALL_64_EMULATIONS =          eelf64_sparc.o         eelf64alpha.o
+--- 167,192 ----
+  BFDLIB = ../bfd/libbfd.la
+  LIBIBERTY = ../libiberty/libiberty.a
+  
+! ALL_EMULATIONS =          ea29k.o         eaixppc.o         eaixrs6.o         ealpha.o         earcelf.o         earmelf.o         earmelf_oabi.o         earmaoutb.o         earmaoutl.o         \
+!         earmcoff.o         earmpe.o         earm_epoc_pe.o        ecoff_sparc.o         ed10velf.o         ed30velf.o         ed30v_e.o         ed30v_o.o         edelta68.o         eebmon29k.o         \
+!         eelf32_sparc.o         eelf32b4300.o         eelf32bmip.o         eelf32ebmip.o         eelf32elmip.o         eelf32l4300.o        eelf32lmip.o         eelf32lppc.o         eelf32ppc.o         eelf_i386.o         \
+!         egld960.o         egld960coff.o         eelf32fr30.o         ego32.o         eh8300.o         eh8300h.o         eh8300s.o         eh8500.o         eh8500b.o         eh8500c.o         \
+!         eh8500m.o         eh8500s.o         ehp300bsd.o         ehp3hpux.o         ehppaelf.o         ei386aout.o         ei386bsd.o         ei386coff.o         ei386go32.o         ei386linux.o         \
+!         ei386lynx.o         ei386mach.o         ei386moss.o         ei386msdos.o         ei386nbsd.o         ei386nw.o         ei386pe.o         elnk960.o         em68k4knbsd.o         em68kaout.o         \
+!         em68kaux.o         em68kcoff.o         em68kelf.o         em68klinux.o         em68klynx.o         em68knbsd.o         em68kpsos.o         em88kbcs.o         emipsbig.o         emipsbsd.o         \
+!         emipsidt.o         emipsidtl.o         emipslit.o         emipslnews.o         enews.o         ens32knbsd.o         epc532macha.o         eppcmacos.o         eppcnw.o         eppcpe.o         \
+!         eriscix.o         esa29200.o         esh.o                eshelf.o         eshlelf.o         eshl.o                esparcaout.o         esparclinux.o         esparclynx.o         esparcnbsd.o         \
+!         est2000.o         esun3.o         esun4.o         etic30aout.o         etic30coff.o         evanilla.o         evax.o                evsta.o         ew65.o                ez8001.o         \
+  $(start-sanitize-r5900) \
+          eelf32l5900.o \
+  $(end-sanitize-r5900) \
+  $(start-sanitize-beos) \
+          ei386beos.o \
+  $(end-sanitize-beos) \
+  $(start-sanitize-tic80) \
+          etic80coff.o \
+  $(end-sanitize-tic80) \
+!         ez8002.o
+  
+  
+  ALL_64_EMULATIONS =          eelf64_sparc.o         eelf64alpha.o
+*************** earmcoff.c:        $(srcdir)/emulparams/armcoff
+*** 857,862 ****
+--- 864,872 ----
+  earmpe.c: $(srcdir)/emulparams/armpe.sh \
+    $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
+          ${GENSCRIPTS} armpe "$(tdir_armpe)"
++ earm_epoc_pe.c: $(srcdir)/emulparams/arm_epoc_pe.sh \
++   $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
++         ${GENSCRIPTS} arm_epoc_pe "$(tdir_armpe)"
+  ecoff_sparc.c: $(srcdir)/emulparams/coff_sparc.sh \
+    $(srcdir)/emultempl/generic.em $(srcdir)/scripttempl/sparccoff.sc ${GEN_DEPENDS}
+          ${GENSCRIPTS} coff_sparc "$(tdir_coff_sparc)"
+Index: ld/configure.tgt
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/configure.tgt,v
+retrieving revision 1.114
+diff -p -w -r1.114 configure.tgt
+*** configure.tgt        1999/02/17 11:20:30        1.114
+--- configure.tgt        1999/03/31 01:20:27
+*************** targ_extra_emuls=
+*** 13,19 ****
+  targ_extra_ofiles=
+  
+  case "${targ}" in
+! arm-*-pe)                targ_emul=armpe ;;
+  arc-*-elf*)                targ_emul=arcelf ;;
+  d10v-*-*)                targ_emul=d10velf ;;
+  d30v-*-*ext*)                targ_emul=d30v_e; targ_extra_emuls="d30velf d30v_o" ;;
+--- 13,22 ----
+  targ_extra_ofiles=
+  
+  case "${targ}" in
+! arm-epoc-pe)                targ_emul=arm_epoc_pe ;
+!                         targ_extra_ofiles="deffilep.o pe-dll.o" ;;
+! arm-*-pe)                targ_emul=armpe ;
+!                         targ_extra_ofiles="deffilep.o pe-dll.o" ;;
+  arc-*-elf*)                targ_emul=arcelf ;;
+  d10v-*-*)                targ_emul=d10velf ;;
+  d30v-*-*ext*)                targ_emul=d30v_e; targ_extra_emuls="d30velf d30v_o" ;;
+*************** strongarm-*-elf)        targ_emul=armelf ;;
+*** 126,132 ****
+  thumb-*-coff)                targ_emul=armcoff ;;
+  thumb-*-elf)                targ_emul=armelf ;;
+  thumb-*-oabi)           targ_emul=armelf_oabi ;;
+! thumb-*-pe)                targ_emul=armpe ;;
+  h8300-*-hms* | h8300-*-coff*)
+                          targ_emul=h8300; targ_extra_emuls="h8300h h8300s"
+                          ;;
+--- 129,138 ----
+  thumb-*-coff)                targ_emul=armcoff ;;
+  thumb-*-elf)                targ_emul=armelf ;;
+  thumb-*-oabi)           targ_emul=armelf_oabi ;;
+! thumb-epoc-pe)                targ_emul=arm_epoc_pe ;
+!                         targ_extra_ofiles="deffilep.o pe-dll.o" ;;
+! thumb-*-pe)                targ_emul=armpe ;
+!                         targ_extra_ofiles="deffilep.o pe-dll.o" ;;
+  h8300-*-hms* | h8300-*-coff*)
+                          targ_emul=h8300; targ_extra_emuls="h8300h h8300s"
+                          ;;
+*** /dev/null        Tue May  5 13:32:27 1998
+--- ld/emulparams/arm_epoc_pe.sh        Tue Mar 30 15:34:48 1999
+***************
+*** 0 ****
+--- 1,6 ----
++ ARCH=arm
++ SCRIPT_NAME=pe
++ OUTPUT_FORMAT="epoc-pei-arm-little"
++ LITTLE_OUTPUT_FORMAT="epoc-pei-arm-little"
++ BIG_OUTPUT_FORMAT="epoc-pei-arm-big"
++ TEMPLATE_NAME=pe
+
+Index: Makefile.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/Makefile.in,v
+retrieving revision 1.606
+diff -p -w -r1.606 Makefile.in
+*** Makefile.in        1999/03/12 00:01:16        1.606
+--- Makefile.in        1999/03/31 19:05:42
+*************** CHILL_LIB = -lchill
+*** 95,103 ****
+  CXX = c++
+  
+  # Use -O2 to stress test the compiler.
+! LIBCXXFLAGS = $(CXXFLAGS) -fno-implicit-templates
+  CXXFLAGS_FOR_TARGET = $(CXXFLAGS)
+! LIBCXXFLAGS_FOR_TARGET = $(CXXFLAGS_FOR_TARGET) -fno-implicit-templates
+  
+  RANLIB = ranlib
+  
+--- 95,103 ----
+  CXX = c++
+  
+  # Use -O2 to stress test the compiler.
+! LIBCXXFLAGS = $(CXXFLAGS) -fno-implicit-templates -fexceptions
+  CXXFLAGS_FOR_TARGET = $(CXXFLAGS)
+! LIBCXXFLAGS_FOR_TARGET = $(CXXFLAGS_FOR_TARGET) -fno-implicit-templates -fexceptions
+  
+  RANLIB = ranlib

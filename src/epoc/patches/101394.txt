@@ -1,0 +1,155 @@
+Hi William,
+
+  Well your suggestion of a thumb specific command line option for the linker seems very reasonable, so here is an implementation of it.  After applying this patch and rebuilding the linker I am to run:
+
+  ld --thumb-entry entry entry.o 
+
+and then 'objdump -d -f entry.exe' shows
+
+  entry.exe:     file format epoc-pei-arm-little
+  architecture: armv4t, flags 0x00000132:
+  EXEC_P, HAS_SYMS, HAS_LOCALS, D_PAGED
+  start address 0x00401001
+
+Please leyt me know how you get on with this patch, and if I can close this case.
+
+Cheers
+   Nick
+
+Index: pe.em
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/emultempl/pe.em,v
+retrieving revision 1.37.22.2
+diff -p -r1.37.22.2 pe.em
+*** pe.em        1999/05/11 00:35:19        1.37.22.2
+--- pe.em        1999/06/18 12:00:13
+*************** static int gld_${EMULATION_NAME}_parse_a
+*** 60,65 ****
+--- 60,66 ----
+  static struct internal_extra_pe_aouthdr pe;
+  static int dll;
+  static int support_old_code = 0;
++ static char * thumb_entry_symbol = NULL;
+  
+  extern const char *output_filename;
+  
+*************** gld_${EMULATION_NAME}_before_parse()
+*** 88,93 ****
+--- 89,95 ----
+  #define OPTION_SUBSYSTEM                (OPTION_STACK + 1)
+  #define OPTION_HEAP                        (OPTION_SUBSYSTEM + 1)
+  #define OPTION_SUPPORT_OLD_CODE                (OPTION_HEAP + 1)
++ #define OPTION_THUMB_ENTRY                (OPTION_SUPPORT_OLD_CODE + 1)
+  
+  static struct option longopts[] =
+  {
+*************** static struct option longopts[] =
+*** 107,112 ****
+--- 109,115 ----
+    {"stack", required_argument, NULL, OPTION_STACK},
+    {"subsystem", required_argument, NULL, OPTION_SUBSYSTEM},
+    {"support-old-code", no_argument, NULL, OPTION_SUPPORT_OLD_CODE},
++   {"thumb-entry", required_argument, NULL, OPTION_THUMB_ENTRY},
+    {NULL, no_argument, NULL, 0}
+  };
+  
+*************** gld_${EMULATION_NAME}_list_options (file
+*** 168,173 ****
+--- 171,177 ----
+    fprintf (file, _("  --stack <size>                     Set size of the initial stack\n"));
+    fprintf (file, _("  --subsystem <name>[:<version>]     Set required OS subsystem [& version]\n"));
+    fprintf (file, _("  --support-old-code                 Support interworking with old code\n"));
++   fprintf (file, _("  --thumb-entry=<symbol>             Set the entry point to be Thumb <symbol>\n"));
+  }
+  
+  static void
+*************** gld_${EMULATION_NAME}_parse_args(argc, a
+*** 366,371 ****
+--- 370,378 ----
+      case OPTION_SUPPORT_OLD_CODE:
+        support_old_code = 1;
+        break;
++     case OPTION_THUMB_ENTRY:
++       thumb_entry_symbol = optarg;
++       break;
+      }
+    return 1;
+  }
+*************** gld${EMULATION_NAME}_place_section (s)
+*** 753,758 ****
+--- 760,810 ----
+      hold_bss = os;
+  }
+  
++ static void
++ gld${EMULATION_NAME}_finish PARAMS ((void))
++ {
++ #if defined(TARGET_IS_armpe) || defined(TARGET_IS_arm_epoc_pe)
++   struct bfd_link_hash_entry * h;
++ 
++   if (thumb_entry_symbol == NULL)
++     return;
++   
++   h = bfd_link_hash_lookup (link_info.hash, thumb_entry_symbol, false, false, true);
++ 
++   if (h != (struct bfd_link_hash_entry *) NULL
++       && (h->type == bfd_link_hash_defined
++           || h->type == bfd_link_hash_defweak)
++       && h->u.def.section->output_section != NULL)
++     {
++       static char buffer[32];
++       bfd_vma val;
++ 
++       /* Special procesing is required for a Thumb entry symbol.  The
++          bottom bit of its address must be set.  */
++       val = (h->u.def.value
++              + bfd_get_section_vma (output_bfd,
++                                     h->u.def.section->output_section)
++              + h->u.def.section->output_offset);
++       
++       val |= 1;
++ 
++       /* Now convert this value into a string and store it in entry_symbol
++          where the lang_finish() function will pick it up.  */
++       buffer[0] = '0';
++       buffer[1] = 'x';
++       
++       sprintf_vma (buffer + 2, val);
++ 
++       if (entry_symbol != NULL && entry_from_cmdline)
++         einfo (_("%P: warning: '--thumb-entry %s' is overriding '-e %s'\n"),
++                thumb_entry_symbol, entry_symbol);
++       entry_symbol = buffer;
++     }
++   else
++     einfo (_("%P: warning: connot find thumb start symbol %s\n"), thumb_entry_symbol);
++ #endif
++ }
++ 
+  static char *
+  gld_${EMULATION_NAME}_get_script(isfile)
+       int *isfile;
+*************** struct ld_emulation_xfer_struct ld_${EMU
+*** 796,802 ****
+    gld_${EMULATION_NAME}_get_script,
+    "${EMULATION_NAME}",
+    "${OUTPUT_FORMAT}",
+!   NULL, /* finish */
+    NULL, /* create output section statements */
+    NULL, /* open dynamic archive */
+    gld_${EMULATION_NAME}_place_orphan,
+--- 848,854 ----
+    gld_${EMULATION_NAME}_get_script,
+    "${EMULATION_NAME}",
+    "${OUTPUT_FORMAT}",
+!   gld${EMULATION_NAME}_finish, /* finish */
+    NULL, /* create output section statements */
+    NULL, /* open dynamic archive */
+    gld_${EMULATION_NAME}_place_orphan,
+
+
+
+Please do not reply to this message. To add notes to the case follow the following link:
+http://support.cygnus.com/websupport/clearexp_cgi/case.htm?case.id_number=101394
+Sub Case:=101394-1
+

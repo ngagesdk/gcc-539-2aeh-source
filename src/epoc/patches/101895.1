@@ -1,0 +1,130 @@
+Author:  <nickc@cygnus.co.uk> at symb-internet
+Date:    02/09/99  15:35
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: crs@cygnus.com at SYMB-INTERNET
+Subject: Re: Optimizer bug with local array calculation (101895-CR-1)
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  Phew - well this is a nasty one.  The patch below fixes this bug,
+  although in rather heavy handed way.  I am discussing the problem
+  with the gcc gurus here at Cygnus and it may be that we come up with
+  a better solution at some point in the future.  In the meantime I
+  hope that you will be satisified with the patch.
+
+Cheers
+        Nick
+
+--------
+[[ Further correspondence ]]
+
+Hi William,
+
+: I'm a bit concerned at the heavy-handedness of the fix, which if I
+: read it correctly just completely disables this insn when
+: -fomit-frame-pointer is specified. I'm not satisfied with this
+: solution for two reasons: 
+:
+: 1. It doesn't fix our "debug" builds because they don't use
+: fomit_frame_pointer. Leaving out the -fomit_frame_pointer argument
+: produces 
+:
+: .L2064:
+:        sub        ip, fp, #40
+:        str        ip, [fp, #-312]
+:        @ *****************************
+:        @ *****************************
+:        subs        r4, fp, #296
+:        bcc        .L2070
+:
+: which is broken in the same way, just using fp rather than sp.
+
+No, this is correct.  The SUB instruction will set the carry flag
+(because there has not been a borrow) so the BCC instruction will not
+trigger and the code will correctly fall through.  The problem was
+that when -fomit-frame-pointer was specified eliminating the frame
+pointer into the stack pointer produced a positive offset so the SUB
+instruction became an ADD instruction but the following test *was not
+changed to match*.  This is what failed (because the ADD instruction
+would clear the carry flag, so the branch would be taken).
+
+
+: 2. It completely wipes out the insn permanently in a way which is
+: actually nothing to do with frame pointers, so the "!
+: flag_omit_frame_pointer" is misleading.
+
+No, the problem really is due to frame pointer elimination.  It is
+because the variables tempPtr and tempPtrLimit are changed from being
+at negative offsets from the frame pointer to positive offsets from
+the stack pointer that the problems occur.  If this transformation
+does not take place then everything works just fine.
+
+: If we are going to drop this optimisation, then I'd like to see it
+: done in a more overt way, perhaps 
+:
+:           (match_dup 1)))
+:     (set (match_operand:SI 0 "s_register_operand" "=r,r")
+:          (plus:SI (match_dup 1) (match_dup 2)))]
+:    "0" /* optimisation temporarily disabled */
+:    "@
+:     add%?s\\t%0, %1, %2
+:     sub%?s\\t%0, %1, #%n2"
+
+I can certainly do this if you want, but I think that the pattern is
+actually useful for non frame pointer omitted cases.
+
+: PS. Has there been any progress on finding and fixing the real
+: underlying problem?
+
+Oh yes - the problem is fixed in our current sources.  The problem is
+that the 98r2 sources are now 2 years out of date, and trying to
+back-patch all the changes that have been made in the last two years,
+just to fix this problem would be an immense job.  Far better to just
+upgrade to a newer release of the compiler.
+
+--------
+
+Index: arm.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.md,v
+retrieving revision 1.55.16.1
+diff -p -w -r1.55.16.1 arm.md
+*** arm.md        1999/05/05 21:16:24        1.55.16.1
+--- arm.md        1999/09/02 14:31:53
+***************
+*** 372,378 ****
+           (match_dup 1)))
+     (set (match_operand:SI 0 "s_register_operand" "=r,r")
+          (plus:SI (match_dup 1) (match_dup 2)))]
+!   ""
+    "@
+     add%?s\\t%0, %1, %2
+     sub%?s\\t%0, %1, #%n2"
+--- 372,378 ----
+           (match_dup 1)))
+     (set (match_operand:SI 0 "s_register_operand" "=r,r")
+          (plus:SI (match_dup 1) (match_dup 2)))]
+!   "! flag_omit_frame_pointer"
+    "@
+     add%?s\\t%0, %1, %2
+     sub%?s\\t%0, %1, #%n2"
+***************
+*** 386,392 ****
+           (match_dup 2)))
+     (set (match_operand:SI 0 "s_register_operand" "=r,r")
+          (plus:SI (match_dup 1) (match_dup 2)))]
+!   ""
+    "@
+     add%?s\\t%0, %1, %2
+     sub%?s\\t%0, %1, #%n2"
+--- 386,392 ----
+           (match_dup 2)))
+     (set (match_operand:SI 0 "s_register_operand" "=r,r")
+          (plus:SI (match_dup 1) (match_dup 2)))]
+!   "! flag_omit_frame_pointer"
+    "@
+     add%?s\\t%0, %1, %2
+     sub%?s\\t%0, %1, #%n2"
+
+

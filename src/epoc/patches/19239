@@ -1,0 +1,163 @@
+Author:  William Roberts at ~PSION_SOFTWARE1
+Date:    16/02/99  22:46
+Priority: Normal
+TO: Cygnus <bugs@cygnus.com> at SYMB-INTERNET
+Subject: dlltool does not ensure consistent link order
+------------------------------- Message Contents -------------------------------
+>Submitter-Id:  symbian
+>Originator:    William Roberts 
+>Organization:  Symbian Ltd 
+>Confidential:  no 
+
+>Synopsis:      dlltool does not ensure consistent link order
+>Class:         sw-bug 
+
+>Severity:      serious
+>Priority:      high
+>Category:      gcc
+
+>Release:       psion-98r2 
+>Environment: 
+
+Dell OptiPlex GXpro 200
+Windows NT4.0 SP3
+
+Architecture:   <machine-architecture> 
+System:         <operating system> 
+
+>Description:   
+
+dlltool generates an import library containing a preamble (dh.o), a stub 
+for each exported function (ds999.o), and a postamble (dt.o). The exported 
+functions are sorted into alphabetical order of the exported symbol, and 
+the stubs are generated with ds0.o for the first symbol, though to ds999.o 
+for the 999th symbol.
+
+When linking against this library, the necessary stubs are collected and 
+added to an idata$n section in an order determined by sorting these stubs 
+into alphabetical order of filename.
+
+Adding some additional exports to a DLL will add some more exported 
+symbols, which will change the positions of exported symbols in the sorted 
+list, which in turn changes the number in the name of their stub file.
+
+When linking against the new import library, the resulting binary may 
+change even if it does not need any of the new exports, for example:
+
+        ds1597.o        __imp___7TLocale
+        ds1611.o        __imp___8CSessionG7RThread
+        ds1612.o        __imp___8RMessage
+        ds1616.o        __imp___8TUidType
+        ds162.o         __imp_Cancel__7CActive
+        ds1621.o        __imp___8TVersioniii
+
+might become
+
+        ds1608.o        __imp___7TLocale
+        ds162.o         __imp_Cancel__7CActive
+        ds1622.o        __imp___8CSessionG7RThread
+        ds1623.o        __imp___8RMessage
+        ds1627.o        __imp___8TUidType
+        ds1632.o        __imp___8TVersioniii
+
+This is undesirable because it causes a difference in resulting objects 
+which are otherwise functionally identical.
+
+>Fix:
+
+Fairly easy, I believe. The trick is to ensure that the stub files will 
+always sort consistently, and that just means changing the name of the stub 
+file. Assuming that there is still a limit of 65536 exports, formatting the 
+number as %05d rather than %d should do the trick.
+
+My example would become
+
+        ds00162.o         __imp_Cancel__7CActive
+        ds01597.o        __imp___7TLocale
+        ds01611.o        __imp___8CSessionG7RThread
+        ds01612.o        __imp___8RMessage
+        ds01616.o        __imp___8TUidType
+        ds01621.o        __imp___8TVersioniii
+
+and
+
+        ds00162.o         __imp_Cancel__7CActive
+        ds01608.o        __imp___7TLocale
+        ds01622.o        __imp___8CSessionG7RThread
+        ds01623.o        __imp___8RMessage
+        ds01627.o        __imp___8TUidType
+        ds01632.o        __imp___8TVersioniii
+
+This is different from both the previous orderings, but is at least the 
+same for both versions of the import library.
+
+Here are my suggested patches:
+
+*** dlltool.c   Fri May 22 12:04:42 1998
+--- dlltool.c.new       Tue Feb 16 22:37:49 1999
+***************
+*** 1711,1717 ****
+      {
+        FILE *f;
+        char *prefix="d";
+!       sprintf (outfile, "%ss%d.s", prefix, i);
+        f = fopen (outfile, FOPEN_WT);
+        fprintf (f, "\t.text\n");
+        fprintf (f, "\t%s\t%s%s\n", ASM_GLOBAL, ASM_PREFIX, exp->name);
+--- 1711,1717 ----
+      {
+        FILE *f;
+        char *prefix="d";
+!       sprintf (outfile, "%ss%05d.s", prefix, i);
+        f = fopen (outfile, FOPEN_WT);
+        fprintf (f, "\t.text\n");
+        fprintf (f, "\t%s\t%s%s\n", ASM_GLOBAL, ASM_PREFIX, exp->name);
+***************
+*** 1747,1753 ****
+  
+        fclose (f);
+  
+!       sprintf (outfile, "%s -o %ss%d.o %ss%d.s",
+               as_flags, prefix, i, prefix, i);
+  
+  #ifdef DLLTOOL_ARM
+--- 1747,1753 ----
+  
+        fclose (f);
+  
+!       sprintf (outfile, "%s -o %ss%05d.o %ss%05d.s",
+               as_flags, prefix, i, prefix, i);
+  
+  #ifdef DLLTOOL_ARM
+***************
+*** 1780,1786 ****
+        int        oidx = 0;
+  
+        
+!       sprintf (outname, "%s%d.o", TMP_STUB, i);
+        
+        abfd = bfd_openw (outname, HOW_BFD_TARGET);
+        
+--- 1780,1786 ----
+        int        oidx = 0;
+  
+        
+!       sprintf (outname, "%s%05d.o", TMP_STUB, i);
+        
+        abfd = bfd_openw (outname, HOW_BFD_TARGET);
+*** 2354,2360 ****
+      {
+        for (i = 0, exp = d_exports; exp; i++, exp = exp->next)
+        {
+!         sprintf (outfile, "%s%d.o", TMP_STUB, i);
+          if (unlink (outfile) < 0)
+            /* xgettext:c-format */
+            warn (_("cannot delete %s: %s\n"), outfile, strerror (errno));
+--- 2354,2360 ----
+      {
+        for (i = 0, exp = d_exports; exp; i++, exp = exp->next)
+        {
+!         sprintf (outfile, "%s%05d.o", TMP_STUB, i);
+          if (unlink (outfile) < 0)
+            /* xgettext:c-format */
+            warn (_("cannot delete %s: %s\n"), outfile, strerror (errno));

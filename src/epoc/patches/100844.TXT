@@ -1,0 +1,314 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    03/05/99  13:41
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: noer@cygnus.com at SYMB-INTERNET
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+Subject: CR 100844-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+Here is a patch which I hope will address the interworking issues that
+you've raised in case 100844.  You requested that three different
+interworking stubs be generated based on a combination of switches.
+
+I was able to get a cleaner implementation by changing the
+user-interface a bit.  I introduced a new machine type named
+MARM_INTERWORK and got rid of the -interwork option.  When invoking
+dlltool then, please specify either -m arm, -m arm_interwork or
+-m thumb.  thumb and arm_interwork machine types imply interworking
+for either the arm or the thumb.  The -m arm option will not
+support interworking.  I hope that this change is amenable to you.
+
+The other change that you requested was to the .edata section for
+thumb functions.  I chose to modify dlltool to generate
+thumb_address+1.
+
+As usual, please let me know if this patch fixes your problems.
+Thanks,
+Catherine Moore
+
+999-04-28  Catherine Moore  <clm@cygnus.com>
+
+        * dlltool.c (interwork): Remove.
+        (arm_interwork_jtab): New.
+        (MARM_INTERWORK): New machine type.
+        (gen_exp_file): Add 1 to thumb function addresses.
+        Check machine type for interworking.
+        (make_one_lib_file):  Check machine type for interworking.
+        (make_head): Likewise.
+        (make_tail): Likewise.
+        (long_options): Remove support for -interwork.
+        (main): Likewise.
+        (usage): Update documentation.
+
+Index: dlltool.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/binutils/dlltool.c,v
+retrieving revision 1.65
+diff -p -r1.65 dlltool.c
+*** dlltool.c   1999/04/14 02:35:01     1.65
+--- dlltool.c   1999/05/03 19:02:32
+*************** static int add_indirect = 0;
+*** 319,328 ****
+  static int add_underscore = 0;
+  static int dontdeltemps = 0;
+
+- #ifdef DLLTOOL_ARM
+- static int interwork = 0;
+- #endif
+-
+  /* True if we should export all symbols.  Otherwise, we only export
+     symbols listed in .drectve sections or in the def file.  */
+  static boolean export_all_symbols;
+--- 319,324 ----
+*************** static const unsigned char arm_jtab[] =
+*** 384,389 ****
+--- 380,393 ----
+    0,    0,    0,    0
+  };
+
++ static const unsigned char arm_interwork_jtab[] =
++ {
++   0x04, 0xc0, 0x9f, 0xe5,
++   0x00, 0xc0, 0x9c, 0xe5,
++   0x1c, 0xff, 0x2f, 0xe1,
++   0,    0,    0,    0
++ };
++
+  static const unsigned char thumb_jtab[] =
+  {
+    0xc0, 0xb4,
+*************** mtable[] =
+*** 474,479 ****
+--- 478,491 ----
+      thumb_jtab, sizeof (thumb_jtab), 12
+    }
+    ,
++ #define MARM_INTERWORK 4
++   {
++     "arm_interwork", ".byte", ".short", ".long", ".asciz", "@",
++     "ldr\tip,[pc]\n\tldr\tpc,[ip]\n\t.long",
++     ".global", ".space", ".align\t2",".align\t4","pe-arm-little", bfd_arch_arm,
++     arm_interwork_jtab, sizeof (arm_interwork_jtab), 12
++   }
++   ,
+  {    0}
+  };
+
+*************** rvaafter (machine)
+*** 621,626 ****
+--- 633,639 ----
+      case M386:
+      case MPPC:
+      case MTHUMB:
++     case MARM_INTERWORK:
+        break;
+      default:
+        /* xgettext:c-format */
+*************** rvabefore (machine)
+*** 640,645 ****
+--- 653,659 ----
+      case M386:
+      case MPPC:
+      case MTHUMB:
++     case MARM_INTERWORK:
+        return ".rva\t";
+      default:
+        /* xgettext:c-format */
+*************** asm_prefix (machine)
+*** 658,663 ****
+--- 672,678 ----
+      case MARM:
+      case MPPC:
+      case MTHUMB:
++     case MARM_INTERWORK:
+        break;
+      case M386:
+        return "_";
+*************** gen_exp_file ()
+*** 1646,1654 ****
+                  i++;
+                }
+            }
+!         fprintf (f, "\t%s%s%s%s\t%s %d\n", ASM_RVA_BEFORE,
+!                  ASM_PREFIX,
+!                  exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+          i++;
+        }
+
+--- 1661,1674 ----
+                  i++;
+                }
+            }
+!           if (machine == MTHUMB)
+!           fprintf (f, "\t%s%s%s+1%s\t%s %d\n", ASM_RVA_BEFORE,
+!                      ASM_PREFIX,
+!                    exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+!           else
+!           fprintf (f, "\t%s%s%s%s\t%s %d\n", ASM_RVA_BEFORE,
+!                      ASM_PREFIX,
+!                    exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+          i++;
+        }
+
+*************** gen_exp_file ()
+*** 1816,1822 ****
+    sprintf (outfile, "%s -o %s %s", as_flags, exp_name, TMP_ASM);
+
+  #ifdef DLLTOOL_ARM
+!   if (interwork)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+--- 1836,1842 ----
+    sprintf (outfile, "%s -o %s %s", as_flags, exp_name, TMP_ASM);
+ 
+  #ifdef DLLTOOL_ARM
+!   if (machine == MARM_INTERWORK || machine == MTHUMB)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+*************** make_one_lib_file (exp, i)
+*** 2043,2049 ****
+               as_flags, prefix, i, prefix, i);
+
+  #ifdef DLLTOOL_ARM
+!       if (interwork)
+        strcat (outfile, " -mthumb-interwork");
+  #endif
+
+--- 2063,2069 ----
+               as_flags, prefix, i, prefix, i);
+
+  #ifdef DLLTOOL_ARM
+!       if (machine == MARM_INTERWORK || machine == MTHUMB)
+        strcat (outfile, " -mthumb-interwork");
+  #endif
+
+*************** make_one_lib_file (exp, i)
+*** 2087,2093 ****
+        bfd_set_arch_mach (abfd, HOW_BFD_ARCH, 0);
+
+  #ifdef DLLTOOL_ARM
+!       if (interwork)
+        bfd_set_private_flags (abfd, F_INTERWORK);
+  #endif
+
+--- 2107,2113 ----
+        bfd_set_arch_mach (abfd, HOW_BFD_ARCH, 0);
+
+  #ifdef DLLTOOL_ARM
+!       if (machine == MARM_INTERWORK || machine == MTHUMB)
+        bfd_set_private_flags (abfd, F_INTERWORK);
+  #endif
+
+*************** make_head ()
+*** 2506,2512 ****
+    sprintf (outfile, "%s -o %s %s", as_flags, TMP_HEAD_O, TMP_HEAD_S);
+
+  #ifdef DLLTOOL_ARM
+!   if (interwork)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+--- 2526,2532 ----
+    sprintf (outfile, "%s -o %s %s", as_flags, TMP_HEAD_O, TMP_HEAD_S);
+
+  #ifdef DLLTOOL_ARM
+!   if (machine == MARM_INTERWORK || machine == MTHUMB)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+*************** make_tail ()
+*** 2565,2571 ****
+    sprintf (outfile, "%s -o %s %s", as_flags, TMP_TAIL_O, TMP_TAIL_S);
+
+
+  #ifdef DLLTOOL_ARM
+!   if (interwork)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+--- 2585,2591 ----
+    sprintf (outfile, "%s -o %s %s", as_flags, TMP_TAIL_O, TMP_TAIL_S);
+
+  #ifdef DLLTOOL_ARM
+!   if (machine == MARM_INTERWORK || MTHUMB)
+      strcat (outfile, " -mthumb-interwork");
+  #endif
+
+*************** usage (file, status)
+*** 2938,2944 ****
+    /* xgetext:c-format */
+    fprintf (file, _("Usage %s <options> <object-files>\n"), program_name);
+    /* xgetext:c-format */
+!   fprintf (file, _("   -m --machine <machine>    Create {arm, i386, ppc, thumb} DLL. [default: %s]\n"), mname);
+    fprintf (file, _("   -e --output-exp <outname> Generate an export file.\n"));
+    fprintf (file, _("   -l --output-lib <outname> Generate an interface library.\n"));
+    fprintf (file, _("   -a --add-indirect         Add dll indirects to export file.\n"));
+--- 2958,2964 ----
+    /* xgetext:c-format */
+    fprintf (file, _("Usage %s <options> <object-files>\n"), program_name);
+    /* xgetext:c-format */
+!   fprintf (file, _("   -m --machine <machine>    Create {arm, arm_interwork, i386, ppc, thumb} DLL. [default: %s]\n"), mname);
+    fprintf (file, _("   -e --output-exp <outname> Generate an export file.\n"));
+    fprintf (file, _("   -l --output-lib <outname> Generate an interface library.\n"));
+    fprintf (file, _("   -a --add-indirect         Add dll indirects to export file.\n"));
+*************** usage (file, status)
+*** 2957,2965 ****
+    fprintf (file, _("   -A --add-stdcall-alias    Add aliases without @<n>.\n"));
+    fprintf (file, _("   -S --as <name>            Use <name> for assembler.\n"));
+    fprintf (file, _("   -f --as-flags <flags>     Pass <flags> to the assembler.\n"));
+- #ifdef DLLTOOL_ARM
+-   fprintf (file, _("   -i --interwork            Support ARM/Thumb interworking.\n"));
+- #endif
+    fprintf (file, _("   -n --no-delete            Keep temp files (repeat for extra preservation).\n"));
+    fprintf (file, _("   -v --verbose              Be verbose.\n"));
+    fprintf (file, _("   -V --version              Display the program version.\n"));
+--- 2977,2982 ----
+*************** static const struct option long_options[
+*** 3001,3009 ****
+    {"base-file", required_argument, NULL, 'b'},
+    {"as", required_argument, NULL, 'S'},
+    {"as-flags", required_argument, NULL, 'f'},
+- #ifdef DLLTOOL_ARM
+-   {"interwork", no_argument, NULL, 'i'},
+- #endif
+    {0}
+  };
+
+--- 3018,3023 ----
+*************** main (ac, av)
+*** 3085,3095 ****
+        case 'V':
+          print_version (program_name);
+          break;
+- #ifdef DLLTOOL_ARM
+-       case 'i':
+-         interwork = 1;
+-         break;
+- #endif
+        case 'y':
+  #if 0
+          /* We don't currently define YYDEBUG when building
+--- 3099,3104 ----
+*************** main (ac, av)
+*** 3138,3149 ****
+
+    machine = i;
+
+- #ifdef DLLTOOL_ARM
+-   /* Always enable interworking for Thumb targets.  */
+-   if (machine == MTHUMB && (! interwork))
+-     interwork = 1;
+- #endif
+-
+    if (!dll_name && exp_name)
+      {
+        int len = strlen (exp_name) + 5;
+--- 3147,3152 ----
+
+clm@cygnus.com
+

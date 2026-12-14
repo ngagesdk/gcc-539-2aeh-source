@@ -1,0 +1,156 @@
+Hi Willam,
+
+  Great - we are back in sync again.
+
+  Here is a patch which I think should fix the problem that actually
+  started this case in the first place!  Please let me know how you
+  get on with it.
+
+Cheers
+	Nick
+
+Thu Feb  3 13:00:57 2000  Nick Clifton  <nickc@cygnus.com>
+
+	* config/arm/arm.c (arm_reload_in_hi): Retro fit devo code in
+	order to fix codegen bugs.
+
+Index: gcc/config/arm/arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.c,v
+retrieving revision 1.50.12.1.2.2
+diff -p -r1.50.12.1.2.2 arm.c
+*** arm.c	1999/08/26 05:26:37	1.50.12.1.2.2
+--- arm.c	2000/02/03 20:38:51
+*************** gen_compare_reg (code, x, y, fp)
+*** 3541,3583 ****
+    return cc_reg;
+  }
+
+  void
+  arm_reload_in_hi (operands)
+!      rtx *operands;
+  {
+!   rtx base = find_replacement (&XEXP (operands[1], 0));
+
+!   emit_insn (gen_zero_extendqisi2 (operands[2], gen_rtx (MEM, QImode, base)));
+!   /* Handle the case where the address is too complex to be offset by 1.  */
+!   if (GET_CODE (base) == MINUS
+!       || (GET_CODE (base) == PLUS && GET_CODE (XEXP (base, 1)) != CONST_INT))
+      {
+!       rtx base_plus = gen_rtx (REG, SImode, REGNO (operands[0]));
+
+!       emit_insn (gen_rtx (SET, VOIDmode, base_plus, base));
+!       base = base_plus;
+      }
+
+!   emit_insn (gen_zero_extendqisi2 (gen_rtx (SUBREG, SImode, operands[0], 0),
+! 				   gen_rtx (MEM, QImode,
+! 					    plus_constant (base, 1))));
+    if (BYTES_BIG_ENDIAN)
+!     emit_insn (gen_rtx (SET, VOIDmode, gen_rtx (SUBREG, SImode,
+! 						operands[0], 0),
+! 			gen_rtx (IOR, SImode,
+! 				 gen_rtx (ASHIFT, SImode,
+! 					  gen_rtx (SUBREG, SImode,
+! 						   operands[0], 0),
+! 					  GEN_INT (8)),
+! 				 operands[2])));
+    else
+!     emit_insn (gen_rtx (SET, VOIDmode, gen_rtx (SUBREG, SImode,
+! 						operands[0], 0),
+! 			gen_rtx (IOR, SImode,
+! 				 gen_rtx (ASHIFT, SImode,
+! 					  operands[2],
+! 					  GEN_INT (8)),
+! 				 gen_rtx (SUBREG, SImode, operands[0], 0))));
+  }
+
+  void
+--- 3541,3627 ----
+    return cc_reg;
+  }
+
++ /* Handle the case where we are loading a short and we have to use byte
++    load operations in order to avoid (potentially) generating an alignment
++    exception.  */
+  void
+  arm_reload_in_hi (operands)
+!      rtx * operands;
+  {
+!   rtx base;
+!   rtx scratch;
+!   rtx dest;
+
+!   base = find_replacement (&XEXP (operands[1], 0));
+!
+!   /* Choose a scratch register.  */
+!   if (REGNO (operands[0]) == REGNO (operands[2]))
+!     scratch = gen_rtx_REG (SImode, REGNO (operands[2]) + 1);
+!   else
+!     scratch = gen_rtx_REG (SImode, REGNO (operands[2]));
+!
+!   /* Get the destination register in the right mode.  */
+!   dest = gen_rtx_SUBREG (SImode, operands[0], 0);
+!
+!   if (GET_CODE (base) == POST_DEC)
+      {
+!       /* 'base' points at a two word block of memory.
+!        We want to load base[0] into 'scratch' and base[1] into 'dest'
+!        and also end up with base decremented by two... */
+!
+!       /* Get the address without the post decrement.  */
+!       rtx tmp_base = XEXP (base, 0);
+
+!       /* Load in the first byte.  */
+!       emit_insn (gen_zero_extendqisi2 (scratch, gen_rtx (MEM, QImode, tmp_base)));
+!
+!       /* Load in the second byte.  */
+!       base = gen_rtx_MEM (QImode, plus_constant (tmp_base, 1));
+!       emit_insn (gen_zero_extendqisi2 (dest, base));
+!
+!       /* Decrement the address.  */
+!       emit_insn (gen_rtx_SET (SImode, tmp_base, plus_constant (tmp_base, -2)));
+      }
++   else
++     {
++       /* Load the first byte.  */
++       emit_insn (gen_zero_extendqisi2 (scratch, gen_rtx (MEM, QImode, base)));
++
++       /* Handle the case where the address is too complex to be offset by 1.  */
++       if (GET_CODE (base) == MINUS
++         || (GET_CODE (base) == PLUS && GET_CODE (XEXP (base, 1)) != CONST_INT))
++       {
++         rtx base_plus = gen_rtx_REG (SImode, REGNO (operands[0]));
++
++         emit_insn (gen_rtx_SET (VOIDmode, base_plus, base));
++         base = base_plus;
++       }
++
++       /* If we are using post increment addressing, we do not have to
++        add anything to base in order to get the second byte.  */
++       if (GET_CODE (base) == POST_INC)
++       base = gen_rtx_MEM (QImode, base);
++       else
++       base = gen_rtx_MEM (QImode, plus_constant (base, 1));
+
+!       /* Load the second byte.  */
+!       emit_insn (gen_zero_extendqisi2 (dest, base));
+!     }
+!
+!   /* Combine the two bytes together the right way...  */
+    if (BYTES_BIG_ENDIAN)
+!     scratch = gen_rtx_IOR (SImode,
+!                          gen_rtx (ASHIFT, SImode, scratch,
+!                                   GEN_INT (8)),
+!                          dest);
+    else
+!     scratch = gen_rtx_IOR (SImode,
+!                          gen_rtx (ASHIFT, SImode, dest,
+!                                   GEN_INT (8)),
+!                          scratch);
+!
+!   /* ... and move them into the destination register.  */
+!   emit_insn (gen_rtx_SET (VOIDmode, dest, scratch));
+  }
+
+  void

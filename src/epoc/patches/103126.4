@@ -1,0 +1,69 @@
+Hi William,
+
+  You are right, this bug is nothing to do with the comparision
+  generation code.  The example you give (showbug3) does still have an
+  comparison in it, but the showbug4 function below does not, and it
+  will still fail with the current thumb-epoc compiler at optimisation
+  level 1:
+
+    unsigned int
+    showbug4 (unsigned short * a, unsigned short * b)
+    {
+      * a += * b - 8;
+      return (* a) >> 12;
+    }
+
+    int
+    main (void)
+    {
+      unsigned short int x = 0;
+      unsigned short int y = 0x800a;
+
+      exit (bug (& x, & y) == 8);
+    }
+
+  I have also found a fix for this problem, which all of the test
+  cases reported so far, (and several more that I invented for
+  myself).  I have attached the patch at the end of this email.  What
+  it does is to remove the defintion of WORD_REGISTER_OPERATIONS from
+  thumb.h.  Without this defined, GCC believes that it cannot perform
+  logical and arithmetic operations on smaller-than-word sized values
+  that are held in registers without first extending them somehow.
+  This forces GCC to use shifts or stores and loads to correctly zero
+  or sign the values.
+
+  Note, in a strict sense this patch is still a workaround since the
+  real bug is actually in the register reloading code which is
+  treating a word sized value held in a register as if it was the same
+  as a less-than-word-sized value held in the same register.  This is
+  wrong, but fixing this would require extensive changes to large
+  parts of the compiler and would almost certainly introduce more
+  errors.
+
+  Of ocurse upgrading to the 99r1 (or later) sources will also fix
+  this problem.
+
+  Please let me know if you are prepared to accept this patch.
+
+Cheers
+	Nick
+
+
+Index: gcc/config/arm/thumb.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/Attic/thumb.h,v
+retrieving revision 1.15.14.4
+diff -p -r1.15.14.4 thumb.h
+*** thumb.h	2000/02/25 11:33:41	1.15.14.4
+--- thumb.h	2000/04/20 22:21:54
+*************** int thumb_shiftable_const ();
+*** 1142,1142 ****
+    {"thumb_cmp_operand", {SUBREG, REG, CONST_INT}},
+
+  #define CASE_VECTOR_MODE Pmode
+-
+- #define WORD_REGISTER_OPERATIONS
+
+  #define LOAD_EXTEND_OP(MODE) ZERO_EXTEND
+
+--- 1142,1147 ----

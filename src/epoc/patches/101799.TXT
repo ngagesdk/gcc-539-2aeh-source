@@ -1,0 +1,73 @@
+Author:  <nickc@cygnus.com> at symb-internet
+Date:    18/08/99  10:13
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: CR 101799-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  The patch below should fix this problem for you.  Please let me know how you 
+get on.
+
+Cheers
+  Nick
+
+Index: thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11
+diff -p -r1.11 thumb.md
+*** thumb.md        1998/07/29 21:09:18        1.11
+--- thumb.md        1999/08/18 17:04:01
+***************
+*** 230,235 ****
+--- 230,277 ----
+     mov\\t%0, %1
+     mov\\t%0, %1")
+  
++ (define_insn "*movqi_insn_reload"
++   [(set (match_operand:QI                  0 "register_operand" "=l")
++         (mem:QI (plus:SI (match_operand:SI 1 "register_operand"  "r")
++                          (match_operand:SI 2 "immediate_operand" "I"))))]
++   "(reload_in_progress || reload_completed)"
++   "*
++   {
++     if (INTVAL (operands[2]) < 32)
++       {
++         output_asm_insn (\"ldrb\\t%0, [%1, %2]\", operands);
++       }
++     else if (REGNO (operands[1]) <= 7)
++       {
++         if (INTVAL (operands[1]) < (32 + 7))
++           {
++             output_asm_insn (\"add\\t%0, %1, #7\", operands);
++             operands[2] = GEN_INT (INTVAL (operands[2]) - 7);
++             output_asm_insn (\"ldrb\\t%0, [%0, %2]\", operands);
++           }
++         else
++           {
++             if (REGNO (operands[0]) != REGNO (operands[1]))
++               output_asm_insn (\"mov\\t%0, %1\", operands);
++         
++             output_asm_insn (\"add\\t%0, %2\", operands);
++             output_asm_insn (\"ldrb\\t%0, [%0, #0]\", operands);
++          }
++       }
++     else if (REGNO (operands[1]) == STACK_POINTER_REGNUM)
++       {
++         output_asm_insn (\"add\\t%0, %1, %2\", operands);
++         output_asm_insn (\"ldrb\\t%0, [%0, #0]\", operands);
++       }
++     else
++       abort ();
++ 
++     return \"\";
++   }
++   "
++   [(set_attr "length" "6")]
++ )
++              
+  (define_expand "movdi"
+    [(set (match_operand:DI 0 "general_operand" "")
+          (match_operand:DI 1 "general_operand" ""))]
+

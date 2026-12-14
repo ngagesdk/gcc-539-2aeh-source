@@ -1,0 +1,63 @@
+Author:  Nick Clifton <nickc@cygnus.com> at symb-internet
+Date:    22/01/99  15:17
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Re: gcc/18427: different _G_wchar_t for arm and thumb? 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  I belive that the patch below should fix your problem.  The
+definition of the wide character type was omitted when the thumb port
+was created, so it was defaulting to an 'int' value instead of a
+'short'.
+
+ Assuming that this patch fixes the problem for you, may I now close
+this PR ?
+
+Cheers
+        Nick
+
+
+
+        `Nick Clifton' changed the state to `feedback'.
+
+
+State-Changed-From-To: analyzed-feedback
+State-Changed-By: nickc
+State-Changed-When: Fri Jan 22 14:58:30 1999
+State-Changed-Why:
+
+The patch below should fix this problem:
+
+  Fri Jan 22 14:59:55 1999  Nick Clifton  <nickc@cygnus.com>
+
+        * config/arm/tpe.h (WCHAR_TYPE): Override default.
+        (WCHAR_TYPE_SIZE): Override default.
+
+
+Index: tpe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/tpe.h,v
+retrieving revision 1.8.12.1
+diff -p -r1.8.12.1 tpe.h
+*** tpe.h        1998/09/21 08:18:55        1.8.12.1
+--- tpe.h        1999/01/22 22:59:40
+*************** Boston, MA 02111-1307, USA.  */
+*** 55,60 ****
+--- 55,65 ----
+  #undef TARGET_DEFAULT
+  #define TARGET_DEFAULT ARM_FLAG_NOP_FUN_IMPORT
+  
++ #undef WCHAR_TYPE
++ #define WCHAR_TYPE "short unsigned int"
++ #undef WCHAR_TYPE_SIZE
++ #define WCHAR_TYPE_SIZE 16
++ 
+  /* Setting this to 32 produces more efficient code, but the value set in previous
+     versions of this toolchain was 8, which produces more compact structures. The
+     command line option -mstructure_size_boundary=<n> can be used to change this
+
+
+
+
+

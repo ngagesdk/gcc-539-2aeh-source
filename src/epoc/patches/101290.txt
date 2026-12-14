@@ -1,0 +1,168 @@
+Hi William,
+
+  Sorry about taking so long to get back to you about this one.  
+  I agree with your analysis of the problem, but I think that we do still 
+  need the 'sought' computation - it is just that we need to do that after having 
+  processed the default.  I have attached a patch below that does this.  
+  With your approval I will check this patch into our sources and close the subcase.
+
+Cheers
+    Nick
+
+
+
+Index: arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.c,v
+retrieving revision 1.50.12.1.2.1
+diff -p -r1.50.12.1.2.1 arm.c
+*** arm.c        1999/03/31 15:01:52        1.50.12.1.2.1
+--- arm.c        1999/06/10 13:54:01
+*************** struct arm_cpu_select arm_select[] =
+*** 246,251 ****
+--- 246,267 ----
+    { NULL,        "-march=",        all_architectures }
+  };
+  
++ /* Return the number of bits set in value' */
++ static unsigned int
++ bit_count (value)
++      signed int value;
++ {
++   unsigned int count = 0;
++   
++   while (value)
++     {
++       value &= ~(value & - value);
++       ++ count;
++     }
++ 
++   return count;
++ }
++ 
+  /* Fix up any incompatible options that the user has specified.
+     This has now turned into a maze.  */
+  void
+*************** arm_override_options ()
+*** 316,343 ****
+        struct processors * sel;
+        int                 sought = 0;
+        
+        if (TARGET_THUMB_INTERWORK)
+          {
+!           sought |= FL_THUMB;
+! 
+!           /* Force apcs-32 to be used for Thumb targets.  */
+            target_flags |= ARM_FLAG_APCS_32;
+          }
+        
+!       if (TARGET_APCS_32)
+!         sought |= FL_MODE32;
+!       else
+          sought |= FL_MODE26;
+  
+!       for (sel = all_cores; sel->name != NULL; sel++)
+!         if ((sel->flags & sought) == sought)
+!           {
+!             flags = sel->flags;
+!             break;
+!           }
+  
+!       if (sel->name == NULL)
+!         fatal ("Unable to select a cpu that matches command line specification");
+      }
+  
+    /* Cope with some redundant flags.  */
+--- 332,417 ----
+        struct processors * sel;
+        int                 sought = 0;
+        
++       /* Find the default CPU's flags.  */
++       for (sel = all_cores; sel->name != NULL; sel ++)
++         if (! strcmp (def->name, sel->name))
++           break;
++       
++       if (sel->name == NULL)
++         fatal ("Unable to select a cpu that matches command line specification");
++ 
++       flags = sel->flags;
++       
++       /* Now check to see if the user has specified some command line
++          switch that require certain abilities from the cpu.  */
++       sought = 0;
++       
+        if (TARGET_THUMB_INTERWORK)
+          {
+!           sought |= (FL_THUMB | FL_MODE32);
+!           
+!           /* Force apcs-32 to be used for interworking.  */
+            target_flags |= ARM_FLAG_APCS_32;
++ 
++           /* There are no ARM processor that supports both APCS-26 and
++              interworking.  Therefore we force FL_MODE26 to be removed
++              from insn_flags here (if it was set), so that the search
++              below will always be able to find a compatible processor.  */
++           flags &= ~ FL_MODE26;
+          }
+        
+!       if (! TARGET_APCS_32)
+          sought |= FL_MODE26;
+  
+!       if (sought != 0 && ((sought & flags) != sought))
+!         {
+!           /* Try to locate a CPU type that supports all of the abilities
+!              of the default CPU, plus the extra abilities requested by
+!              the user.  */
+!           for (sel = all_cores; sel->name != NULL; sel ++)
+!             if ((sel->flags & sought) == (sought | flags))
+!               break;
+! 
+!           if (sel->name == NULL)
+!             {
+!               unsigned int        current_bit_count = 0;
+!               struct processors * best_fit = NULL;
+!               
+!               /* Ideally we would like to issue an error message here
+!                  saying that it was not possible to find a CPU compatible
+!                  with the default CPU, but which also supports the command
+!                  line options specified by the programmer, and so they
+!                  ought to use the -mcpu=<name> command line option to
+!                  override the default CPU type.
+! 
+!                  Unfortunately this does not work with multilibing.  We
+!                  need to be able to support multilibs for -mapcs-26 and for
+!                  -mthumb-interwork and there is no CPU that can support both
+!                  options.  Instead if we cannot find a cpu that has both the
+!                  characteristics of the default cpu and the given command line
+!                  options we scan the array again looking for a best match.  */
+!               for (sel = all_cores; sel->name != NULL; sel ++)
+!                 if ((sel->flags & sought) == sought)
+!                   {
+!                     unsigned int count;
+  
+!                     count = bit_count (sel->flags & flags);
+! 
+!                     if (count >= current_bit_count)
+!                       {
+!                         best_fit = sel;
+!                         current_bit_count = count;
+!                       }
+!                   }
+! 
+!               if (best_fit == NULL)
+!                 abort ();
+!               else
+!                 sel = best_fit;
+!             }
+! 
+!           flags = sel->flags;
+!         }
+      }
+  
+    /* Cope with some redundant flags.  */
+
+
+Please do not reply to this message. To add notes to the case follow the following link:
+http://support.cygnus.com/websupport/clearexp_cgi/case.htm?case.id_number=101008
+Sub Case:=101290-1
+

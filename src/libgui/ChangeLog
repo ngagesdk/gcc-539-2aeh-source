@@ -1,0 +1,290 @@
+1998-08-20  Keith Seitz  <keiths@cygnus.com>
+
+        * src/tclwinprint.c (winprint_print_text_options): Intialize the
+	"initproc" for struct print_text_options.
+ 
+Mon Sep 21 15:45:17 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl (::combobox::setValue): Fix
+        instance when value has an embedded space.
+
+Tue Aug 25 17:22:36 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl (::combobox::configure): Remove
+        scrollbar width hack. Set foreground and background colors
+        for non-editable and disabled widgets.
+
+Tue Aug 25 16:06:34 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl (::combobox::doInternalWidgetCommand):
+        Add "Curselection" widget command.
+
+Fri Aug 21 12:48:09 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl: Merge my changes into the
+        new 1.05 combobox code.
+        (entryset): New command that sets the contents of
+        the entry field without triggering any commands.
+ 
+Mon Aug 17 13:20:09 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl (::combobox::build): Initialize
+        oldValue. Don't pack scrollbar.
+        (::combobox::widgetProc): When items are inserted or deleted
+        from the list, pack or forget the scrollbar, depending on
+        the size of the list and the max height.
+        (::combobox::setValue): Call the command callback even if
+        the value selected was the same as the previous value.
+        (::combobox::configure): Change listbox width as well
+        as entry width. This keeps the scrollbar from being
+        truncated.
+        (::combobox::configure): Replace "oldValue" with "oldval"
+        to avoid confusion with the variable that saves the
+        previous value for the entry. Fixes several bugs.
+        (::combobox::widgetProc): Unset tmpopt.
+        (::combobox::widgetProc): Pass the listbox widget to the
+        computeGeometry proc so it can use it in its computations.
+        (::combobox::computeGeometry): Compute size of popup by
+        requested size of listbox plus twice the bordersize of
+        the popup.  
+
+Thu Aug 13 00:47:08 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+        * library/combobox.tcl: Fix -editable.
+ 
+
+Mon, 24 Aug 1998 16:32:41  Martin M. Hunt <hunt@cygnus.com>
+
+        * library/Makefile.am: use wish from objdir, not from path
+
+
+Mon Aug  3 01:29:05 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+	* library/combobox.tcl: New file. Windows style
+	combobox.
+	* library/pkgIndex.tcl: New file.
+	* library/Makefile.am: Added combobox.tcl.
+	* library/Makefile.in, library/tclIndex: Rebuilt.
+	* configure: Rebuilt.
+
+Fri Jul 10 19:17:53 1998  Jim Ingham    <jingham@cygnus.com>
+
+	* src/tkTable* Upgraded tkTable to version 2.1
+
+Fri Jul 10 11:29:00 1998  Sean Mahan  <smahan@cygnus.com>
+
+	* src/paths.c (constant run_app_script): Fixed to work with
+	latest version of the TclPro debugger (1.0 beta 3).
+
+1998-06-30  Ben Elliston  <bje@cygnus.com>
+
+	* src/tclgetdir.c: Merged from S-N.
+
+	* src/tclwinprint.c: Merged from S-N.  Includes new options for 
+	PostScript printing and once-per-job initialisation.
+
+	* src/tkCanvLayout.c: Merged from S-N.  Mostly cleanup.
+
+	* src/tkCanvEdge.c: Merged from S-N.  Handle justified and
+	multi-line labels.
+
+Fri Jun 26 17:57:00 1998  Sean Mahan  <smahan@cygnus.com>
+
+	* src/paths.c (init_script): fixed `prefix' path.
+
+Mon Jun 22 14:15:36 1998  Drew Moseley  <dmoseley@cygnus.com>
+
+	* src/paths.c: Added TCLPRO_DEBUGGER code
+
+Thu Jun  4 18:00:27 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+	* src/tkTable*: Imported Jeffrey Hobbs tkTable 2.0
+	widget.
+	* src/Makefile.am: Add tkTable stuff.
+	* src/Makefile.in: Rebuilt.
+	* Makefile.in: Rebuilt.	
+	* doc/tkTable.n: Man page for tkTable.
+	
+Thu May 14 10:45:00 1998  Sean Mahan  <smahan@cygnus.com>
+
+	* library/prefs.tcl (PREFS_cmd_init): Changed name of global
+	variable from "IDE" to "IDE_ENABLED".
+	* src/tclmain.c (ide_main): Setup TCL global variable based
+	on the defined value of "IDE_ENABLED".
+	* configure.in: Changed "IDE" define to "IDE_ENABLED".
+	* configure: regenerated.
+	* acconfig.h: Changed "IDE" to "IDE_ENABLED" and made sure that
+	"IDE_ENABLED" would always be defined (either as 0 or 1).
+	* config.h.in: regenerated.
+
+Wed May 13 10:05:00 1998  Sean Mahan  <smahan@cygnus.com>
+
+	* library/prefs.tcl (PREFS_cmd_init):  Revert change by hunt that 
+	used global variable "GDBTK_IDE" instead of libgui variable "IDE".
+	* configure.in: added support for "--enable-ide" option.
+	* configure: regenerated.
+	* acconfig.h: added define for "IDE".
+	* config.h.in: regenerated.
+
+Wed May  6 14:54:47 1998  Ben Elliston  <bje@cygnus.com>
+
+	* src/xpmlib.c (ImgXpmGetData): Preinitialise some local variables.
+	(GetColor): Removed an unused local variable.
+	(ImgXpmGetPixmapFromData): Likewise.
+
+Thu Apr 30 19:16:13 1998  Ian Lance Taylor  <ian@cygnus.com>
+
+	* src/paths.c (run_app_script): Don't crash if Paths(appdir) or
+	Paths(idedir) was not set.
+
+Thu Apr 23 13:52:13 1998  Tom Tromey  <tromey@cygnus.com>
+
+	* src/tclgetdir.c (get_directory_command): Pass -choosedir to
+	tk_getOpenFile.
+
+Wed Apr 15 16:47:00 1998  Sean Mahan  <smahan@cygnus.com>
+
+	* src/tclhelp.c (help_display_file_command): new function to
+	display a specified help file.
+	(ide_subcommand_table): added `display_file' subcommand.
+
+Thu Apr  9 14:19:08 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+	* library/prefs.tcl (PREFS_cmd_init): Use global
+	variable "GDBTK_IDE" instead of "IDE".
+
+Tue Apr  7 12:41:59 1998  Ian Lance Taylor  <ian@cygnus.com>
+
+	* src/Makefile.am (libgui_a_SOURCES): Add tclcursor.c.
+	(tclcursor.o): New target.
+	* src/Makefile.in: Rebuild.
+
+Tue Mar 31 14:52:31 1998  Tom Tromey  <tromey@cygnus.com>
+
+	* library/Makefile.in: Rebuilt.
+	* library/Makefile.am (TCL): Added ventry.tcl.
+	* library/ventry.tcl: Moved from libide.
+
+Tue Mar 31 16:58:34 1998  Ian Lance Taylor  <ian@cygnus.com>
+
+	* src/paths.c: Rewrite Tcl code to search $prefix/share/cygnus for
+	gui and ide directories.  Change environment variable names to
+	CYGNUS_GUI_LIBRARY and CYGNUS_IDE_LIBRARY.  Permit application
+	directory to be a sibling of the parent of the gui or ide
+	directory.
+	* library/Makefile.am (guidir): Add `cygnus' between `$(datadir)'
+	and `gui'.
+	* library/Makefile.in: Rebuild.
+	* configure: Rebuild with current autoconf.
+
+Mon Mar 30 12:28:06 1998  Tom Tromey  <tromey@cygnus.com>
+
+	* library/tclIndex: Rebuilt.
+
+	* library/Makefile.in: Rebuilt.
+	* library/Makefile.am (TCL): Added new files.
+	* library/advice.tcl, library/path.tcl, library/sendpr.tcl: Moved
+	from libide.
+
+	* src/Makefile.in: Rebuilt.
+	* src/Makefile.am (tclwinmode.o): New target.
+	(libgui_a_SOURCES): Added tclwinmode.c.
+	* src/tclwinmode.c: Moved from libide.
+	* src/tclcursor.c: Likewise.
+
+Fri Mar 27 20:10:14 1998  Keith Seitz  <keiths@onions.cygnus.com>
+
+	* library/looknfeel.tcl (standard_look_and_feel): windows-menu is a font
+	family, not a symbolic font.
+
+Fri Mar 27 00:19:04 1998  Keith Seitz  <keiths@onions.cygnus.com>
+
+	* library/looknfeel.tcl (standard_look_and_feel): Define font global/menu
+	to allow changing the menu font on unix.
+
+Tue Mar 24 02:06:59 1998  Martin M. Hunt  <hunt@cygnus.com>
+
+	* src/Makefile.am (libgui_a_SOURCES): Add tclmsgbox.c.
+	* src/Makefile.in: Rebuilt.
+	* src/tclmsgbox.c: New file.
+	
+Sun Mar 22 19:29:10 1998  Elena Zannoni  <ezannoni@kwikemart.cygnus.com>
+
+	* library/email.tcl: removed and replaced with internet.tcl.
+	* library/internet.tcl: added 
+
+Sat Mar 21 21:18:06 1998  Elena Zannoni  <ezannoni@kwikemart.cygnus.com>
+
+	Merged the files in library with the corresponding files in Foundry
+         
+        - Tom Tromey  <tromey@cygnus.com>
+	* library/balloon.tcl 
+        (destructor): Cancel any pending after handlers.
+        (showballoon): Unshow balloon after 6 seconds.
+        (showballoon): On Windows, position balloon
+        according to cursor position.  (Disabled for now.)
+        (_recent_parent): New variable.
+        (_enter): If new parent the same as old parent, eliminate delay.
+        (showballoon): Set _recent_parent.
+	* library/bgerror.tcl 
+        (bgerror): Display errorCode as well.
+	* library/center.tcl 
+        (center_window): Run "update idletasks" after
+        setting window geometry.
+	* library/debug.tcl
+        (debug_log): Set buffering on log file to "line".
+        (DEBUG_window): Removed.
+        (DEBUG_after_source): Changed indexing into DEBUG_state array.
+        (re_source): Likewise.
+        (debug_log): New proc.
+        (DEBUG_state): Initialize log_file, window elements.
+        (debug): Log to file if user requested it.
+        (DEBUG_state): New array.
+        (DEBUG_after_source): New proc.
+        (source): Likewise.
+        (re_source): Likewise.
+	* library/hooks.tcl
+        (define_hook): Renamed.
+	* library/looknfeel.tcl
+        (add): Define global/italic font in a way
+        that actually works on Windows.
+
+        - Martin M. Hunt  <hunt@cygnus.com>
+	* library/list.tcl
+        (lrep): New function.  Replace an element in a list with a 
+        new one.
+	* library/prefs.tcl
+        (PREFS_cmd_getd): Rewrite to call define then get. 
+         Fixes strange problem.
+
+        - Ian Lance Taylor  <ian@cygnus.com>
+	* library/print.tcl
+        Expand tabs to spaces assuming there are tabstops every 
+        8 spaces.
+
+
+Tue Feb 24 19:49:12 1998  Jonathan Larmour  <jlarmour@cygnus.co.uk>
+
+	* configure.in, src/Makefile.am: Add --enable-install-libgui
+	option to install libgui.a and header files if required
+	
+	* Makefile.in, aclocal.m4, configure, library/Makefile.in,
+	src/Makefile.in: regenerate with latest automake
+
+Wed Jan 14 12:36:49 1998  Keith Seitz  <keiths@pizza.cygnus.com>
+
+	* library/Makefile.am (SET_LIB_PATH): Macro to add Tcl's build dir
+	to host's ld search path (LD_LIBRARY_PATH or what have you) for
+	builds where Tcl was built using shared libraries. This macro is
+	empty otherwise.
+	(tclIndex): Call SET_LIB_PATH.
+
+	* library/Makefile.in: Regenerate.
+	
+	* configure.in: Define TCL_SHARED if using shared library for Tcl
+
+	* configure: Regenerate.
+
+Tue Dec 16 16:50:40 1997  Ian Lance Taylor  <ian@cygnus.com>
+
+	New directory to hold GUI support code.

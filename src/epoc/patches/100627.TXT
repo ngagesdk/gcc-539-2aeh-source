@@ -1,0 +1,44 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    12/04/99  10:59
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+Subject: Regarding CR Number 100627-990323-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  The following patch should correct the behavior that you are seeing with
+arm code incorrectly calling thumb functions which are in a dll.  Please let
+me know if this solution works for you.
+
+Thanks,
+Catherine Moore
+clm@cygnus.com
+
+ndex: dlltool.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/binutils/dlltool.c,v
+retrieving revision 1.62
+diff -p -r1.62 dlltool.c
+*** dlltool.c   1999/03/10 20:25:24     1.62
+--- dlltool.c   1999/04/12 17:51:50
+*************** make_one_lib_file (exp, i)
+*** 2119,2125 ****
+  
+  #ifdef DLLTOOL_ARM
+          if (machine == MTHUMB)
+!           bfd_coff_set_symbol_class (abfd, exp_label, C_THUMBEXT);
+  #endif
+          ptrs[oidx++] = exp_label;
+        }
+--- 2119,2125 ----
+  
+  #ifdef DLLTOOL_ARM
+          if (machine == MTHUMB)
+!           bfd_coff_set_symbol_class (abfd, exp_label, C_THUMBEXTFUNC);
+  #endif
+          ptrs[oidx++] = exp_label;
+        }
+

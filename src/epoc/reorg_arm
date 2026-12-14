@@ -1,0 +1,79 @@
+cd /epoc32
+
+tar cvzf gcc.tar.gz gcc >gcc.tar.log
+
+# Now get on with the reorganisation
+
+cp /cygnus/gnupro-98r2/H-i586-cygwin32/bin/cygwin1.dll \
+	/epoc32/gcc/bin/cygwin1.dll
+
+cp /epoc32/gcc/lib/gcc-lib/arm-epoc-pe/2.9-psion-98r2/cpp.exe \
+	/epoc32/gcc/bin/cpp.exe
+
+cp /src/COPYING /epoc32/gcc/bin/COPYING
+
+cd /epoc32/gcc/bin
+
+mv arm-epoc-pe-addr2line.exe addr2line.exe
+mv arm-epoc-pe-ar.exe ar.exe
+mv arm-epoc-pe-as.exe as.exe
+mv arm-epoc-pe-c++filt.exe c++filt.exe
+mv arm-epoc-pe-dlltool.exe dlltool.exe
+mv arm-epoc-pe-g++.exe g++.exe
+mv arm-epoc-pe-gasp.exe gasp.exe
+mv arm-epoc-pe-gcc.exe gcc.exe
+mv arm-epoc-pe-gdb.exe gdb.exe
+mv arm-epoc-pe-ld.exe ld.exe
+mv arm-epoc-pe-nm.exe nm.exe
+mv arm-epoc-pe-objcopy.exe objcopy.exe
+mv arm-epoc-pe-objdump.exe objdump.exe
+mv arm-epoc-pe-protoize.exe protoize.exe
+mv arm-epoc-pe-ranlib.exe ranlib.exe
+mv arm-epoc-pe-readelf.exe readelf.exe
+mv arm-epoc-pe-size.exe size.exe
+mv arm-epoc-pe-strings.exe strings.exe
+mv arm-epoc-pe-strip.exe strip.exe
+mv arm-epoc-pe-unprotoize.exe unprotoize.exe
+mv arm-epoc-pe-windres.exe windres.exe
+
+rm thumb-epoc-pe-addr2line.exe
+rm thumb-epoc-pe-ar.exe
+rm thumb-epoc-pe-as.exe
+rm thumb-epoc-pe-c++filt.exe
+rm thumb-epoc-pe-dlltool.exe
+rm thumb-epoc-pe-g++.exe
+rm thumb-epoc-pe-gasp.exe
+rm thumb-epoc-pe-ld.exe
+rm thumb-epoc-pe-nm.exe
+rm thumb-epoc-pe-objcopy.exe
+rm thumb-epoc-pe-objdump.exe
+rm thumb-epoc-pe-protoize.exe
+rm thumb-epoc-pe-ranlib.exe
+rm thumb-epoc-pe-readelf.exe
+rm thumb-epoc-pe-size.exe
+rm thumb-epoc-pe-strings.exe
+rm thumb-epoc-pe-strip.exe
+rm thumb-epoc-pe-unprotoize.exe
+rm thumb-epoc-pe-windres.exe
+
+# NB. Do not stand in the bin directories as they have a "strip.exe" which doesn't support Win32
+
+cd /epoc32/gcc
+for i in bin/*.exe bin/*.dll arm-epoc-pe/bin/*.exe thumb-epoc-pe/bin/*.exe
+do
+	strip $i
+done
+
+cd /epoc32/gcc/lib/gcc-lib
+for i in arm-epoc-pe/2.9-psion-98r2/*.exe thumb-epoc-pe/2.9-psion-98r2/*.exe
+do
+	strip $i
+done
+
+cd /epoc32/gcc
+rm -rf i686-pc-cygwin32
+# rm -rf man
+# rm -rf info
+rm -rf share/tix4.1/demos
+rm -rf share/tk8.0/demos
+

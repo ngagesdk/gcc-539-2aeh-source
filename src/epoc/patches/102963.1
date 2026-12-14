@@ -1,0 +1,42 @@
+Hi William,
+
+: Still happens for me - remember that it's the THUMB version of the
+: compiler: I get the code you showed below using the arm-epoc-pe-gcc
+: compiler.
+
+Duh!  What a wally I am!
+
+Oh well , in that case I can reproduce the problem, and here is a
+patch to fix it.
+
+Let me know what you think.
+
+Cheers
+ Nick
+
+
+Fri Feb 11 17:04:09 2000  Nick Clifton  <nickc@cygnus.com>
+
+ * config/arm/thumb.h (RELOAD_ALLOC_ORDER): Define.  Work around
+ bugs in reload that will use an argument register after it has
+ been loaded with a function call's value but before the
+ function call has happened.
+
+Index: config/arm/thumb.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.h,v
+retrieving revision 1.15.14.3
+diff -p -r1.15.14.3 thumb.h
+*** thumb.h 1999/10/20 15:24:14 1.15.14.3
+--- thumb.h 2000/02/12 00:55:25
+*************** extern char * structure_size_string;
+*** 463,468 ****
+--- 463,470 ----
+    1,1,1,1,1   \
+  }
+
++ #define RELOAD_ALLOC_ORDER {4, 5, 6, 7, 8, 9, 10, 12, 3, 2, 1, 0, 11, 13, 14, 15, 16}
++
+  #define HARD_REGNO_NREGS(REGNO,MODE)  \
+    ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1) \
+     / UNITS_PER_WORD)

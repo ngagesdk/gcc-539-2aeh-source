@@ -1,0 +1,125 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    17/04/99  18:40
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: noer@cygnus.com at SYMB-INTERNET
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+Subject: CR 100540-990317-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+   I am attaching a patch which should solve the problem with the wrong
+constructor being called.  Please let me know how this works for you.
+Thanks,
+
+Catherine Moore
+clm@cygnus.com
+
+Fri Apr 16 09:31:15 1999  Catherine Moore  <clm@cygnus.com>
+
+        * coff-arm.c (coff_arm_rtype_to_howto): Remove ARM26D transform.
+        (coff_arm_relocate_section):  Add ARM26D transform.  Only
+        change to ARM26D for relocateable links.
+
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.59
+diff -p -r1.59 coff-arm.c
+*** coff-arm.c  1999/04/14 02:37:56     1.59
+--- coff-arm.c  1999/04/16 14:25:26
+*************** coff_arm_rtype_to_howto (abfd, sec, rel,
+*** 437,472 ****
+        *addendp -= pe_data(sec->output_section->owner)->pe_opthdr.ImageBase;
+      }
+  
+-   /* The relocation_section function will skip pcrel_offset relocs
+-      when doing a relocateable link.  However, we want to convert
+-      ARM26 to ARM26D relocs if possible.  We return a fake howto in
+-      this case without pcrel_offset set, and adjust the addend to
+-      compensate.  */
+-   if (rel->r_type == ARM_26
+-       && h != NULL
+-       && (h->root.type == bfd_link_hash_defined
+-         || h->root.type == bfd_link_hash_defweak)
+-       && h->root.u.def.section->output_section == sec->output_section)
+-     {
+-       static reloc_howto_type fake_arm26_reloc = 
+-       HOWTO (ARM_26,
+-              2,
+-              2,
+-              24,
+-              true,
+-              0,
+-              complain_overflow_signed,
+-              aoutarm_fix_pcrel_26 ,
+-              "ARM_26",
+-              false,
+-              0x00ffffff,
+-              0x00ffffff, 
+-              false);
+- 
+-       *addendp -= rel->r_vaddr - sec->vma;
+-       return & fake_arm26_reloc;
+-     }
+- 
+    return howto;
+  
+  }
+--- 437,442 ----
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1093,1102 ****
+        addend = 0;
+
+
+!       howto = bfd_coff_rtype_to_howto (input_bfd, input_section, rel, h,
+                                       sym, &addend);
+        if (howto == NULL)
+        return false;
+
+        /* If we are doing a relocateable link, then we can just ignore
+           a PC relative reloc that is pcrel_offset.  It will already
+--- 1063,1103 ----
+        addend = 0;
+
+
+!       howto = coff_rtype_to_howto (input_bfd, input_section, rel, h,
+                                       sym, &addend);
+        if (howto == NULL)
+        return false;
++ 
++       /* The relocation_section function will skip pcrel_offset relocs
++          when doing a relocateable link.  However, we want to convert
++          ARM26 to ARM26D relocs if possible.  We return a fake howto in
++          this case without pcrel_offset set, and adjust the addend to
++          compensate.  */
++       if (rel->r_type == ARM_26
++           && h != NULL
++           && info->relocateable
++           && (h->root.type == bfd_link_hash_defined
++             || h->root.type == bfd_link_hash_defweak)
++           && h->root.u.def.section->output_section == input_section->output_section)
++         {
++           static reloc_howto_type fake_arm26_reloc =
++           HOWTO (ARM_26,
++              2,
++              2,
++              24,
++              true,
++              0,
++              complain_overflow_signed,
++              aoutarm_fix_pcrel_26 ,
++              "ARM_26",
++              false,
++              0x00ffffff,
++              0x00ffffff,
++              false);
++ 
++           addend -= rel->r_vaddr - input_section->vma;
++           howto = &fake_arm26_reloc;
++         }
+
+        /* If we are doing a relocateable link, then we can just ignore
+           a PC relative reloc that is pcrel_offset.  It will already
+

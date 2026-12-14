@@ -1,0 +1,122 @@
+Catherine,
+
+Thanks for the patch, but I'm afraid that there are a few issues with it.
+
+1. It doesn't use BX in the Thumb stub
+
+The stubs generated for -m thumb are unchanged, and in particular they don't 
+transfer control using the BX instruction. This means that they don't support 
+the interworking strategy we described. I attach patches which modify the thumb 
+stub to use the instruction sequence we asked for.
+
+2. The EDATA+1 implementation doesn't permit mixed DLLs
+
+The use of -m thumb to generate the edata with +1 on all exported addresses 
+means that we couldn't mix exported ARM functions and exported Thumb functions 
+in the same DLL. This is a restriction we could probably live with, but surely 
+the functions in the object files are tagged in some way to indicate that they 
+are ARM functions or Thumb functions? The full solution would be for dlltool to 
+use that tag information to generate the correct EDATA for the target function.
+
+3. It's not patching the source I'm using
+
+In particular, the source file I have does not include anything called 
+export_all_symbols, which appears in the first chunk of your patch. This doesn't
+stop me applying the patch, but I'm concerned that we are getting out of sync 
+again.
+
+William
+
+*** dlltool.c	Wed May 05 12:33:29 1999
+--- dlltool.c.prev	Tue May 04 13:24:36 1999
+***************
+*** 359,385 ****
+  
+  static const unsigned char arm_jtab[] =
+  {
+!   0x00, 0xc0, 0x9f, 0xe5,	/* ldr  ip, [pc] */
+!   0x00, 0xf0, 0x9c, 0xe5,	/* ldr  pc, [ip] */
+    0,    0,    0,    0
+  };
+  
+  static const unsigned char arm_interwork_jtab[] =
+  {
+!   0x04, 0xc0, 0x9f, 0xe5,	/* ldr  ip, [pc] */
+!   0x00, 0xc0, 0x9c, 0xe5,	/* ldr  ip, [ip] */
+!   0x1c, 0xff, 0x2f, 0xe1,	/* bx   ip       */
+    0,    0,    0,    0
+  };
+  
+  static const unsigned char thumb_jtab[] =
+  {
+!   0x40, 0xb4,           /* push {r6}         */
+!   0x02, 0x4e,           /* ldr  r6, [pc, #8] */
+!   0x36, 0x68,           /* ldr  r6, [r6]     */
+!   0xb4, 0x46,           /* mov  ip, r6       */
+!   0x40, 0xbc,           /* pop  {r6}         */
+!   0x60, 0x47,           /* bx   ip           */
+    0,    0,    0,    0
+  };
+  
+--- 359,385 ----
+  
+  static const unsigned char arm_jtab[] =
+  {
+!   0x00, 0xc0, 0x9f, 0xe5,
+!   0x00, 0xf0, 0x9c, 0xe5,
+    0,    0,    0,    0
+  };
+  
+  static const unsigned char arm_interwork_jtab[] =
+  {
+!   0x04, 0xc0, 0x9f, 0xe5,
+!   0x00, 0xc0, 0x9c, 0xe5,
+!   0x1c, 0xff, 0x2f, 0xe1,
+    0,    0,    0,    0
+  };
+  
+  static const unsigned char thumb_jtab[] =
+  {
+!   0xc0, 0xb4,
+!   0x02, 0x4e,
+!   0x36, 0x68,
+!   0x01, 0x96,
+!   0x40, 0xbd,
+!   0xc0, 0x46,
+    0,    0,    0,    0
+  };
+  
+***************
+*** 457,463 ****
+    {
+  #define MTHUMB 3
+      "thumb", ".byte", ".short", ".long", ".asciz", "@",
+!     "push\t{r6}\n\tldr\tr6, [pc, #8]\n\tldr\tr6, [r6]\n\tmov\tip, r6\n\tpop\t{r6}\n\tbx\tip",
+      ".global", ".space", ".align\t2",".align\t4","pe-arm-little", bfd_arch_arm,
+      thumb_jtab, sizeof (thumb_jtab), 12
+    }
+--- 457,463 ----
+    {
+  #define MTHUMB 3
+      "thumb", ".byte", ".short", ".long", ".asciz", "@",
+!     "push\t{r6, r7}\n\tldr\tr6, [pc, #8]\n\tldr\tr6, [r6]\n\tstr\tr6, [sp, #4]\n\tpop\t{r6, pc}\n\tnop",
+      ".global", ".space", ".align\t2",".align\t4","pe-arm-little", bfd_arch_arm,
+      thumb_jtab, sizeof (thumb_jtab), 12
+    }
+***************
+*** 465,471 ****
+  #define MARM_INTERWORK 4
+    {
+      "arm_interwork", ".byte", ".short", ".long", ".asciz", "@",
+!     "ldr\tip,[pc]\n\tldr\tip,[ip]\n\tbx\tip\n\t.long",
+      ".global", ".space", ".align\t2",".align\t4","pe-arm-little", bfd_arch_arm,
+      arm_interwork_jtab, sizeof (arm_interwork_jtab), 12
+    }
+--- 465,471 ----
+  #define MARM_INTERWORK 4
+    {
+      "arm_interwork", ".byte", ".short", ".long", ".asciz", "@",
+!     "ldr\tip,[pc]\n\tldr\tpc,[ip]\n\t.long",
+      ".global", ".space", ".align\t2",".align\t4","pe-arm-little", bfd_arch_arm,
+      arm_interwork_jtab, sizeof (arm_interwork_jtab), 12
+    }

@@ -1,0 +1,14 @@
+Mon Mar 10 14:26:36 1997  Martin M. Hunt  <hunt@pizza.cygnus.com>
+
+	* coloredit: Make this an sh script that exec's itcl_wish.
+	This will find itcl_wish anywhere in the path.
+
+	* listboxes: Make this an sh script.  Change all frame
+	-geometry values to -width and -height.
+
+	* widgets/ColorEntry.tcl: Change all -geometry values to 
+	-width and -height.
+
+	* widgets/SelectBox.tcl: Change "tk colodmodel" function
+	call to use "wininfo screenvisual" instead.
+	

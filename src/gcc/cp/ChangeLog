@@ -1,0 +1,165 @@
+1999-07-27  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* typeck.c (build_ptrmemfunc): Calculate delta correctly for
+	virtual functions and MI.
+
+1999-03-27  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* call.c (build_field_call): Unify 'this' and non-'this' cases.
+
+1999-03-16  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* method.c (old_backref_index): Split out...
+	(flush_repeats): From here.  Rename back from try_old_backref.
+	(build_mangled_name): Put back some old-style repeat handling.
+
+1998-12-21  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* decl.c (grok_op_properties): Use comptypes.
+	* decl2.c (coerce_new_type): Use comptypes.
+	(coerce_delete_type): Likewise.
+
+1999-10-13  Andrew Haley  <aph@cygnus.com>
+
+	* class.c (finish_struct_1): Force alignment of non-bitfields to
+	BITS_PER_UNIT.
+
+1999-03-13  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* method.c (try_old_backref): Renamed from flush_repeats.  Use
+	same_type_p.  Don't try to handle repeats.  Return success.
+	(is_back_referenceable_type): Return 0 if TYPE_FOR_JAVA.  Support
+	calls from old-style code, too.
+	(build_mangled_name): Use same_type_p.  Remove support for old-style 
+	repeats, which have been disabled since 2.7.2.  Don't mess with 
+	TREE_USED.
+	(build_decl_overload_real): Don't mess with TREE_USED.
+
+1998-08-17  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* decl.c (finish_enum): Also set TYPE_SIZE_UNIT.
+	* class.c (finish_struct_bits): Likewise.
+
+1998-05-29  scott snyder  <snyder@d0sgif.fnal.gov>
+
+	* tree.c (layout_basetypes): If we change TYPE_SIZE, change
+	TYPE_SIZE_UNIT too.
+
+1998-09-01  Mark Mitchell  <mark@markmitchell.com>
+
+	* cp-tree.h (DECL_FRIEND_PSEUDO_TEMPLATE_INSTANTIATION): New macro.
+	* decl2.c (import_export_decl): Likewise.
+	* pt.c (instantiate_decl): Use it.
+
+1998-09-03  Benjamin Kosnik  <bkoz@cygnus.com>
+
+	* cp-tree.h: Declare warn_nontemplate_friend.
+	* decl2.c (lang_decode_option): Set.
+	* lang-options.h: Add -Wnon-template-friend.
+	* friend.c (do_friend): Use to toggle non-template function warning.
+
+1998-08-17  Benjamin Kosnik  <bkoz@loony.cygnus.com>
+ 
+ 	* decl.c (grokdeclarator): Allow anonymous types to be cv-qualified.
+
+1998-08-27  Benjamin Kosnik  <bkoz@cygnus.com>
+
+	* decl.c (duplicate_decls):  Add DECL_DATA_AREA bits.
+
+Fri Sep 18 05:55:29 1998  Catherine Moore <clm@cygnus.com>
+        
+	* search.c (dfs_search, binfo_for_vtable, dfs_bfv_helper): New fns.
+        * decl2.c (output_vtable_inherit): Call binfo_for_vtable.
+
+        Add support for discarding unused virtual functions.
+        * lang-options.h: Add -fvtable-gc.
+        * cp-tree.h: Add flag_vtable_gc.
+        * decl2.c (output_vtable_inherit): New fn.
+        (finish_vtable_vardecl): Call it.
+        * class.c (build_vtable_entry_ref): New fn.
+        (build_vtbl_ref): Call it.
+
+Mon Jul 13 14:23:03 1998  Nick Clifton  <nickc@cygnus.com>
+
+	* lang-options.h: Format changed to match changes in gcc/toplev.c
+	to implement a --help option.
+
+1998-07-08  Vladimir N. Makarov  <vmakarov@cygnus.com>
+
+	* cp-tree.h (warn_long_long): Define.
+	* decl.c (grokdeclarator): Add flag `warn_long_long' as guard for
+	warning "ANSI C++ does not support `long long'".
+	* decl2.c (warn_long_long): Define.
+	(lang_decode_option): Parse -Wlong-long, -Wno-long-long options.
+
+	
+Thu May 21 10:21:04 EDT 1998  Andrew MacLeod  <amacleod@cygnus.com>
+
+	* TODO: Updated the exception handling todo list a bit.
+
+Wed Feb 18 12:18:23 1998  Michael Tiemann  <tiemann@axon.cygnus.com>
+
+	* inc/new: (__THROW, __nothing): New macros, for making libgcc2
+	functionality conditional on -fembedded-cxx.
+	(operator new*, operator delete*): Change type signatures to be
+	correct when -fembedded-cxx is specified.
+
+	* new1.cc (operator new): Change `throw' to __THROW, so that file
+	can be compiled with -fembedded-cxx.  Also, don't try to call
+	`handler' if __EMBEDDED_CXX__ is defined.
+	* new2.cc (operator new[], operator delete, operator delete []):
+	Likewise.
+
+	* new.cc (nothrow): Only define if not __EMBEDDED_CXX__.
+
+	* exception.cc: Contents of this file depend on	__EMBEDDED_CXX__
+	not being defined.
+	* tinfo2.cc: Ditto.
+
+Mon Feb 9 17:28:39 EST 1998 Andrew MacLeod <amacleod@torpedo.to.cygnus.com>
+
+	* TODO: Add new file with G++ todo items.
+
+Tue Jan 27 12:04:38 1998  Jason Merrill  <jason@yorick.cygnus.com>
+
+	* decl2.c (lang_decode_option): -fembedded-cxx implies
+ 	-fvtable-thunks.
+
+Wed Jan 21 10:01:32 1998  Benjamin Kosnik  <bkoz@rhino.cygnus.com>
+
+	* inc/new: Remove orphan C-style end comment.
+
+1997-10-31  Brendan Kehoe  <brendan@lisa.cygnus.com>
+
+	* lex.c (embedded_pedwarn): Change its return type to void.
+
+1997-10-14  Brendan Kehoe  <brendan@lisa.cygnus.com>
+
+	Compliance with the Embedded C++ language specification.
+	By default we generate warnings; use -pedantic-errors to turn them
+	into hard errors.
+	* decl2.c (flag_embedded_cxx): Define.
+	(struct lang_f_options): Add -fembedded-cxx.
+	(lang_decode_option): If -fembedded-cxx, set FLAG_EMBEDDED_CXX,
+	and clear FLAG_RTTI and FLAG_EXCEPTIONS.
+	* lang-options.h: Add -fembedded-cxx and -fno-embedded-cxx.
+	* lang-specs.h: If -fembedded-cxx, define __EMBEDDED_CXX__.
+	* cp-tree.h (flag_embedded_cxx): Add decl.
+	* parse.y (base_class_list): Give a pedwarn about inheritance if
+	FLAG_EMBEDDED_CXX.
+	(base_class): Likewise for the base_class_access_list case.
+
+	* lex.c (real_yylex): Give pedwarns if FLAG_EMBEDDED_CXX is true and
+	the token VALUE is any of TRY, CATCH, THROW, TEMPLATE, TYPENAME,
+	USING, or NAMESPACE.  Likewise for DYNAMIC_CAST, STATIC_CAST,
+	REINTERPRET_CAST, CONST_CAST, or TYPEID.
+	(embedded_{template,eh,namespace}_error): New global variables to
+	make us only give a warning/error about each once.
+	(embedded_pedwarn): New fn to do the actual pedwarn.
+	* decl.c (grokdeclarator): Give a pedwarn for using mutable.
+
+	* inc/new: Only make the EH stuff appear if !__EMBEDDED_CXX__.
+	(new, new[]) [__EMBEDDED_CXX__]: For placement versions, take out
+	the default throw.  This particular bit is under discussion with
+	the EC++ committee currently.
+

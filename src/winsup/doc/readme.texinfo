@@ -1,0 +1,14 @@
+\input texinfo 
+@title README 20.0 for GNU-Win32 b20.
+@setfilename readme.txt
+
+@include sites.texinfo
+@include install.texinfo
+
+@chapter Release Beta 20 (Fall 1998)
+@include changes.texinfo
+
+@include relnotes.texinfo
+
+Geoffrey Noer
+noer@@cygnus.com

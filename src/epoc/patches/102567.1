@@ -1,0 +1,64 @@
+Hi William,
+
+: -mno-short-load-words seems to be a synonym for -mshort-load-bytes and
+: vice versa.
+
+It is.  But -mshort-load-bytes is a bad name for this option, which is
+why I used the former.  (Actually both versions are misnomers, and one
+day I am going to fix them).
+
+: I'm not an expert on the GCC internals, so can you confirm that when
+: compiling for an ARMv4 architecture, the compiler will use the ldrh and
+: strh instructions where possible, instead of going directly to loading
+: individual bytes?
+
+Yes, I can confirm this.
+
+: If that's the case, can we make -mshort-load-bytes the default by updating
+: src\gcc\config\arm\epoc-pe.h to say
+:
+: #undef  CC1_SPEC
+: #define CC1_SPEC "\
+: -fno-leading-underscore \
+: -fvtable-thunks \
+: %{!DIN_GCC:-fno-rtti} \
+: %{!DIN_GCC:-fno-exceptions} \
+: -fcheck-new \
+: -mapcs-32 \
+: %{!march=*:-mthumb-interwork} \
+: -march=armv4t \
+: -msoft-float \
+: -mshort-load-bytes \                    <--------- extra line here
+: "
+
+Certainly.  Here is the "offical" patch.
+
+May I close this CR now ?
+
+Cheers
+	Nick
+
+
+Mon Nov 15 16:28:24 1999  Nick Clifton  <nickc@cygnus.com>
+
+	* config/arm/epoc-pe.h (CC1_SPEC): Add -mno-short-load-words so
+	that shorts will not be loaded by potentially misaligned word
+	instructions.
+
+Index: config/arm/epoc-pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/epoc-pe.h,v
+retrieving revision 1.2.2.2
+diff -p -r1.2.2.2 epoc-pe.h
+*** epoc-pe.h	1999/08/26 05:26:39	1.2.2.2
+--- epoc-pe.h	1999/11/15 16:27:54
+*************** Boston, MA 02111-1307, USA.  */
+*** 53,58 ****
+--- 53,59 ----
+  %{!march=*:-mthumb-interwork} \
+  -march=armv4t \
+  -msoft-float \
++ -mno-short-load-words \
+  "
+
+  #undef  ASM_SPEC

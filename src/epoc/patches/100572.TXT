@@ -1,0 +1,53 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    20/04/99  16:22
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+[[ Only affects the -mshort-load-bytes option, but I'm happy to close the PR anyway and
+   raise another for the general case ]]
+
+
+CC: echristo@cygnus.com at SYMB-INTERNET
+Subject: CR 100572-990319-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+   Here is a patch which should solve your problem with unaligned
+short accesses.  Please let me know how this works for you.
+Thanks,
+Catherine Moore
+clm@cygnus.com
+
+Index: arm.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/arm.md,v
+retrieving revision 1.55
+diff -p -r1.55 arm.md
+*** arm.md      1998/07/16 00:48:42     1.55
+--- arm.md      1999/04/20 23:18:41
+***************
+*** 2869,2878 ****
+                  if ((GET_CODE (base = XEXP (operands[1], 0)) == REG
+                       || (GET_CODE (base) == PLUS
+                           && GET_CODE (offset = XEXP (base, 1)) == CONST_INT
+                           && GET_CODE (base = XEXP (base, 0)) == REG))
+                      && REGNO_POINTER_ALIGN (REGNO (base)) >= 4)
+                    {
+!                     HOST_WIDE_INT new_offset = INTVAL (offset) & ~2;
+                      rtx new;
+  
+                      new = gen_rtx (MEM, SImode,
+--- 2869,2879 ----
+                  if ((GET_CODE (base = XEXP (operands[1], 0)) == REG
+                       || (GET_CODE (base) == PLUS
+                           && GET_CODE (offset = XEXP (base, 1)) == CONST_INT
++                            && ((INTVAL(offset) & 1) != 1)
+                           && GET_CODE (base = XEXP (base, 0)) == REG))
+                      && REGNO_POINTER_ALIGN (REGNO (base)) >= 4)
+                    {
+!                     HOST_WIDE_INT new_offset = INTVAL (offset) & ~3;
+                      rtx new;
+  
+                      new = gen_rtx (MEM, SImode,
+

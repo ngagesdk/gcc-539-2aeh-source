@@ -1,0 +1,46 @@
+Author:  Dennis May at ~psion_software4
+Date:    02/09/99  10:01
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Re: CR 101799-CR-1 
+------------------------------- Message Contents -------------------------------
+     
+
+
+______________________________ Forward Header __________________________________
+Subject: Re: CR 101799-CR-1 
+Author:  Nick Clifton <nickc@cygnus.com> at symb-internet
+Date:    25/08/99 12:16
+
+
+Hi Dennis,
+     
+:      Here are the two files which still fail to compile (agmextrc.ii and 
+:      eik_key.ii).
+     
+Try applying the following patch.
+     
+Cheers
+        Nick
+     
+     
+Index: thumb.h
+=================================================================== 
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.h,v
+retrieving revision 1.15
+diff -p -r1.15 thumb.h
+*** thumb.h        1998/07/24 18:20:20        1.15 
+--- thumb.h        1999/08/25 11:12:38 
+*************** int thumb_shiftable_const ();
+*** 913,921 ****
+        else if (GET_CODE (XEXP (X, 0)) == REG                                \
+                 && (REG_OK_FOR_INDEX_P (XEXP (X, 0))                        \
+                     || XEXP (X, 0) == arg_pointer_rtx)                        \
+-                /* CYGNUS LOCAL nickc */ \
+-                && GET_MODE_SIZE (MODE) != 2                                \ 
+-                /* END CYGNUS LOCAL */ \
+                 && GET_CODE (XEXP (X, 1)) == CONST_INT                        \
+                 && LEGITIMATE_OFFSET (MODE, INTVAL (XEXP (X, 1))))        \
+          goto WIN;                                                        \
+--- 933,938 ----
+     

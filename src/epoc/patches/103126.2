@@ -1,0 +1,39 @@
+Hi William,
+
+  This does clean the 16-bit value, but it uses "asr" even though this is
+  an unsigned short which is being tested. It will give the wrong answer
+  with y=32778 in the test example, as this will compute
+
+    r2 = 32778+65528 = 98306 = 0x18002
+
+    lsl r2, r2, #16     @ r2 := 0x80020000
+    asr r2, r2, #16     @ r2 := 0xffff8002
+
+  This value will be considered negative, and therefore less than 7, even
+  though the value in *a is 32770, which is bigger than 7.
+
+I have changed the value of y from 10 to 32778 after applying my
+patch and  is working fine. It is not returning negative
+value. In the cmp, Rx, imm instruction the operand Rx is a 32-bit integer
+which is either unsigned or 2's compliment signed. In this case
+unsigned value 0xffff8002 is greater than 7 and hence returns 1 which
+is correct. So please do apply the patch sent by me.
+
+   Another small quibble: the modified cmpsi_insn unconditionally sets
+   the "length" attribute to 6, even though it sometimes generates one
+   Thumb instruction rather than 3. Does this matter?
+
+This is fine.
+
+Please let me know if you still need any more clarification or i missed
+something.
+
+
+Thanks
+Chandra
+
+---------------------
+
+Drat! He's right...
+The "bls" is doing an unsigned comparison, so the junk in the top part of the register doesn't matter.
+What happens if the test changes to ==8 rather than >=8 ?

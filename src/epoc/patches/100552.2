@@ -1,0 +1,74 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    19/05/99  10:28
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+Subject: CR 100552-990318-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+   I have a patch that should solve the problem with the missing
+base relocation entries.  The original fix did not account for the
+fact that multiple veneers might exist in a single executable.  It
+would happily generate multiple base relocations for the first 
+veneer encountered.
+   
+    Please let me know if this patch works for you.
+
+    Catherine Moore
+    clm@cygnus.com
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.6
+diff -p -r1.54.20.6 coff-arm.c
+*** coff-arm.c  1999/05/11 00:30:42     1.54.20.6
+--- coff-arm.c  1999/05/19 17:05:18
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1219,1225 ****
+                                      s->contents + my_offset + 8);
+  
+                            if (info->base_file)
+!                             arm_emit_base_file_entry (info, output_bfd, s, A2T3_OFFSET);
+  
+                        }
+  
+--- 1219,1226 ----
+                                      s->contents + my_offset + 8);
+  
+                            if (info->base_file)
+!                             arm_emit_base_file_entry (info, output_bfd, s, 
+!                                                             my_offset + A2T3_OFFSET);
+  
+                        }
+  
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1244,1250 ****
+                      
+                      bfd_put_32 (output_bfd, tmp, contents + rel->r_vaddr
+                                  - input_section->vma);
+-                     
+                      done = 1;
+                    }
+                  }
+--- 1245,1250 ----
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1350,1356 ****
+                                          s->contents + my_offset + 4);
+  
+                                if (info->base_file)
+!                                 arm_emit_base_file_entry (info, output_bfd, s,T2A3_OFFSET);
+                            }
+                        }
+  
+--- 1350,1357 ----
+                                          s->contents + my_offset + 4);
+  
+                                if (info->base_file)
+!                                 arm_emit_base_file_entry (info, output_bfd, s,
+!                                                            my_offset + T2A3_OFFSET);
+                            }
+                        }
+

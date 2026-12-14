@@ -1,0 +1,108 @@
+Author:  <nickc@cygnus.com> at symb-internet
+Date:    07/07/99  02:15
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Case 101513-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  The patch below should fix this problem.  After applying the patch I get 
+assembler output like this for your test case:
+
+        .code   16
+.text
+        .align  2
+        .globl  GetS
+        .thumb_func
+GetS:
+        ldrb    r0, [r0, #1]
+        lsl     r0, r0, #24
+        asr     r0, r0, #24
+        bx      lr
+        .align  2
+        .globl  GetY
+        .thumb_func
+GetY:
+        add     r0, r0, #2
+        mov     r1, #0
+        ldrsh   r0, [r0, r1]
+        bx      lr
+
+Note - I also had to rewrite your test code slightly since it would not compile.
+ (There were two instantces of the function GetY for example).  This is the 
+rewritten version that I used to test my patch:
+
+typedef struct S
+        {
+        signed char x;
+        signed char y;
+        } S;
+
+typedef struct T
+        {
+        signed short x;
+        signed short y;
+        } T;
+
+int GetS(S* aS)
+        {
+        return aS->y;
+        }
+
+int GetY(T* aT)
+        {
+        return aT->y;
+        }
+
+Here is the patch.
+
+Cheers
+   Nick
+
+Index: thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11
+diff -p -r1.11 thumb.md
+*** thumb.md        1998/07/29 21:09:18        1.11
+--- thumb.md        1999/07/07 09:09:15
+***************
+*** 484,490 ****
+      {
+        ops[1] = XEXP (XEXP (operands[1], 0), 0);
+        ops[2] = XEXP (XEXP (operands[1], 0), 1);
+!       output_asm_insn (\"ldrsb\\t%0, [%1, %2]\", ops);
+      }
+    else if (REGNO (operands[0]) == REGNO (XEXP (operands[1], 0)))
+      {
+--- 484,506 ----
+      {
+        ops[1] = XEXP (XEXP (operands[1], 0), 0);
+        ops[2] = XEXP (XEXP (operands[1], 0), 1);
+!       
+!       if (GET_CODE (ops[1]) == REG && GET_CODE (ops[2]) == REG)
+!         output_asm_insn (\"ldrsb\\t%0, [%1, %2]\", ops);
+!       else if (GET_CODE (ops[1]) == REG)
+!         {
+!           if (REGNO (ops[1]) == REGNO (operands[0]))
+!             output_asm_insn (\"ldrb\\t%0, [%1, %2]\;lsl\\t%0, %0, #24\;asr\\t%0, %0, #24\", ops);
+!           else
+!             output_asm_insn (\"mov\\t%0, %2\;ldrsb\\t%0, [%1, %0]\", ops);
+!         }
+!       else
+!         {
+!           if (REGNO (ops[2]) == REGNO (operands[0]))
+!             output_asm_insn (\"ldrb\\t%0, [%2, %1]\;lsl\\t%0, %0, #24\;asr\\t%0, %0, #24\", ops);
+!           else
+!             output_asm_insn (\"mov\\t%0, %2\;ldrsb\\t%0, [%1, %0]\", ops);
+!         }
+      }
+    else if (REGNO (operands[0]) == REGNO (XEXP (operands[1], 0)))
+      {
+
+
+Please do not reply to this message. To add notes to the case follow the 
+following link:
+http://support.cygnus.com/websupport/clearexp_cgi/case.htm?case.id_number=101513
+Sub Case:=101513-1
+

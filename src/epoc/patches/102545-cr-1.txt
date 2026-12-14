@@ -1,0 +1,257 @@
+
+
+Hi Chris,
+
+  I had a look at PR 102545 today, which is yur request to create an
+  EPOC specific linker script for the arm-epoc-pe toolchain, which
+  places the .rdata section at the end of the .text section.
+
+  According to the message logged in the case you sent a couple of
+  attachments showing what you wanted to do, but unfortunately I could
+  not find these files.  (I have no idea where they have vanished
+  too).  Instead, I went ahead and implemented what I thought you
+  wanted, based on the comments in the message and I am attaching the
+  resulting patch below.  Please can you let me know if this is what
+  Symbian wants, and if I can close the CR.
+
+Cheers
+     Nick
+
+Index: emulparams/arm_epoc_pe.sh
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/emulparams/arm_epoc_pe.sh,v
+retrieving revision 1.1.2.1
+diff -p -r1.1.2.1 arm_epoc_pe.sh
+*** arm_epoc_pe.sh  1999/03/31 13:26:21  1.1.2.1
+--- arm_epoc_pe.sh  1999/11/30 14:20:27
+***************
+*** 1,5 ****
+  ARCH=arm ! SCRIPT_NAME=pe   OUTPUT_FORMAT="epoc-pei-arm-little"
+  LITTLE_OUTPUT_FORMAT="epoc-pei-arm-little"
+  BIG_OUTPUT_FORMAT="epoc-pei-arm-big"
+--- 1,5 ----
+  ARCH=arm ! SCRIPT_NAME=epocpe   OUTPUT_FORMAT="epoc-pei-arm-little"
+  LITTLE_OUTPUT_FORMAT="epoc-pei-arm-little"
+  BIG_OUTPUT_FORMAT="epoc-pei-arm-big"
+
+Index: scripttempl/epocpe.sc
+===================================================================
+RCS file: epocpe.sc
+diff -N epocpe.sc
+*** /dev/null  Mon Dec 31 20:00:00 1979
+--- epocpe.sc  Tue Nov 30 06:20:27 1999
+***************
+*** 0 ****
+--- 1,151 ----
++ # Linker script for PE.
++
++ if test -z "${RELOCATEABLE_OUTPUT_FORMAT}"; then
++   RELOCATEABLE_OUTPUT_FORMAT=${OUTPUT_FORMAT}
++ fi
++
++ # We can't easily and portably get an unquoted $ in a shell
++ # substitution, so we do this instead.
++ # Sorting of the .foo$* sections is required by the definition of
++ # grouped sections in PE.
++ # Sorting of the file names in R_IDATA is required by the
++ # current implementation of dlltool (this could probably be changed to
++ # use grouped sections instead).
++ if test "${RELOCATING}"; then
++   R_TEXT='*(SORT(.text$*))'
++   R_DATA='*(SORT(.data$*))'
++   R_RDATA='*(SORT(.rdata$*))'
++   R_IDATA='
++     SORT(*)(.idata$2) +     SORT(*)(.idata$3) +     /* These zeroes mark
+the end of the import list.  */
++     LONG (0); LONG (0); LONG (0); LONG (0); LONG (0);
++     SORT(*)(.idata$4) +     SORT(*)(.idata$5) +     SORT(*)(.idata$6) +
+SORT(*)(.idata$7)' +   R_CRT='*(SORT(.CRT$*))'
++   R_RSRC='*(SORT(.rsrc$*))'
++ else
++   R_TEXT=
++   R_DATA=
++   R_RDATA=
++   R_IDATA=
++   R_CRT=
++   R_RSRC=
++ fi
++
++ cat <<EOF
++ ${RELOCATING+OUTPUT_FORMAT(${OUTPUT_FORMAT})}
++ ${RELOCATING-OUTPUT_FORMAT(${RELOCATEABLE_OUTPUT_FORMAT})}
++
++ ${LIB_SEARCH_DIRS}
++
++ ENTRY(_mainCRTStartup)
++
++ SECTIONS
++ {
++   .text ${RELOCATING+ __image_base__ + __section_alignment__ } :
++   {
++     ${RELOCATING+ *(.init)}
++     *(.text)
++     ${R_TEXT}
++     *(.glue_7t)
++     *(.glue_7)
++     ${CONSTRUCTING+ ___CTOR_LIST__ = .; __CTOR_LIST__ = . ;
++              LONG (-1); *(.ctors); *(.ctor); LONG (0); }
++     ${CONSTRUCTING+ ___DTOR_LIST__ = .; __DTOR_LIST__ = . ;
++              LONG (-1); *(.dtors); *(.dtor);  LONG (0); }
++     ${RELOCATING+ *(.fini)}
++     /* ??? Why is .gcc_exc here?  */
++     ${RELOCATING+ *(.gcc_exc)}
++     ${RELOCATING+ etext = .;}
++     *(.gcc_except_table)
++
++     /* For EPOC the read onnly data is located at the end of the .text
++     section */
++     *(.rdata)
++     ${R_RDATA}
++     *(.eh_frame)
++   }
++
++   /* The Cygwin32 library uses a section to avoid copying certain data
++      on fork.  This used to be named ".data$nocopy".  The linker used
++      to include this between __data_start__ and __data_end__, but that
++      breaks building the cygwin32 dll.  Instead, we name the section
++      ".data_cygwin_nocopy" and explictly include it after __data_end__.
+*/
++
++   .data ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     ${RELOCATING+__data_start__ = . ;}
++     *(.data)
++     *(.data2)
++     ${R_DATA}
++     ${RELOCATING+__data_end__ = . ;}
++     ${RELOCATING+*(.data_cygwin_nocopy)}
++   }
++
++   .bss ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     ${RELOCATING+__bss_start__ = . ;}
++     *(.bss)
++     *(COMMON)
++     ${RELOCATING+__bss_end__ = . ;}
++   }
++
++   .edata ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     *(.edata)
++   }
++
++   /DISCARD/ :
++   {
++     *(.debug\$S)
++     *(.debug\$T)
++     *(.debug\$F)
++     *(.drectve)
++   }
++
++   .idata ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     /* This cannot currently be handled with grouped sections.
++    See pe.em:sort_sections.  */
++     ${R_IDATA}
++   }
++
++   .CRT ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     ${R_CRT}
++   }
++
++   .endjunk ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     /* end is deprecated, don't use it */
++     ${RELOCATING+ end = .;}
++     ${RELOCATING+ _end = .;}
++     ${RELOCATING+ __end__ = .;}
++   }
++
++   .reloc ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     *(.reloc)
++   }
++
++   .rsrc ${RELOCATING+BLOCK(__section_alignment__)} :
++   {
++     *(.rsrc)
++     ${R_RSRC}
++   }
++
++   .stab ${RELOCATING+BLOCK(__section_alignment__)} ${RELOCATING+(NOLOAD)}
+:
++   {
++     [ .stab ]
++   }
++
++   .stabstr ${RELOCATING+BLOCK(__section_alignment__)}
+${RELOCATING+(NOLOAD)} :
++   {
++     [ .stabstr ]
++   }
++
++ }
++ EOF
+
+Index: Makefile.am
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/Makefile.am,v
+retrieving revision 1.36.2.1
+diff -p -r1.36.2.1 Makefile.am
+*** Makefile.am     1998/08/16 00:14:07  1.36.2.1
+--- Makefile.am     1999/11/30 14:20:27
+*************** ALL_EMULATIONS = \
+*** 106,111 ****
+--- 106,112 ----
+     earmcoff.o \
+     earmelf.o \
+     earmpe.o \
++    earm_epoc_pe.o \
+     ecoff_sparc.o \
+     ed10velf.o \
+     ed30velf.o \
+*************** earmaoutl.c:  $(srcdir)/emulparams/armaou
+*** 276,281 ****
+--- 277,285 ----
+  earmcoff.c:  $(srcdir)/emulparams/armcoff.sh \
+    $(srcdir)/emultempl/armcoff.em $(srcdir)/scripttempl/armcoff.sc
+${GEN_DEPENDS}
+     ${GENSCRIPTS} armcoff "$(tdir_armcoff)"
++ earm_epoc_pe.c: $(srcdir)/emulparams/arm_epoc_pe.sh \
++   $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/epocpe.sc
+${GEN_DEPENDS}
++    ${GENSCRIPTS} arm_epoc_pe "$(tdir_armpe)"
+  earmpe.c: $(srcdir)/emulparams/armpe.sh \
+    $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
+     ${GENSCRIPTS} armpe "$(tdir_armpe)"
+
+Index: Makefile.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/Makefile.in,v
+retrieving revision 1.391.2.1.2.1
+diff -p -r1.391.2.1.2.1 Makefile.in
+*** Makefile.in     1999/03/31 13:26:18  1.391.2.1.2.1
+--- Makefile.in     1999/11/30 14:20:28
+*************** earmcoff.c:   $(srcdir)/emulparams/armcoff
+*** 895,901 ****
+    $(srcdir)/emultempl/armcoff.em $(srcdir)/scripttempl/armcoff.sc
+${GEN_DEPENDS}
+     ${GENSCRIPTS} armcoff "$(tdir_armcoff)"
+  earm_epoc_pe.c: $(srcdir)/emulparams/arm_epoc_pe.sh \
+!   $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
+     ${GENSCRIPTS} arm_epoc_pe "$(tdir_armpe)"
+  earmpe.c: $(srcdir)/emulparams/armpe.sh \
+    $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
+--- 895,901 ----
+    $(srcdir)/emultempl/armcoff.em $(srcdir)/scripttempl/armcoff.sc
+${GEN_DEPENDS}
+     ${GENSCRIPTS} armcoff "$(tdir_armcoff)"
+  earm_epoc_pe.c: $(srcdir)/emulparams/arm_epoc_pe.sh \
+!   $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/epocpe.sc
+${GEN_DEPENDS}
+     ${GENSCRIPTS} arm_epoc_pe "$(tdir_armpe)"
+  earmpe.c: $(srcdir)/emulparams/armpe.sh \
+    $(srcdir)/emultempl/pe.em $(srcdir)/scripttempl/pe.sc ${GEN_DEPENDS}
+
+

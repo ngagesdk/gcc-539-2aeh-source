@@ -1,0 +1,42 @@
+Hi William,
+
+  Here is a patch that should fix this problem.  It may even fix the other BL related case that you 
+  have submitted.  I will have a look in a minute.  Anyway please try out this patch and let me know 
+  if it is acceptable.
+
+Cheers
+    Nick
+
+
+
+
+Index: tc-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gas/config/tc-arm.c,v
+retrieving revision 1.53.2.1.2.1
+diff -p -w -r1.53.2.1.2.1 tc-arm.c
+*** tc-arm.c        1998/11/19 23:50:53        1.53.2.1.2.1
+--- tc-arm.c        1999/06/23 10:12:11
+*************** md_apply_fix3 (fixP, val, seg)
+*** 5123,5129 ****
+            && S_IS_DEFINED (fixP->fx_addsy)
+            && S_GET_SEGMENT (fixP->fx_addsy) != seg)
+          {
+!           if (fixP->fx_r_type == BFD_RELOC_ARM_PCREL_BRANCH)
+              value = 0;
+            else
+              value += md_pcrel_from (fixP);
+--- 5123,5130 ----
+            && S_IS_DEFINED (fixP->fx_addsy)
+            && S_GET_SEGMENT (fixP->fx_addsy) != seg)
+          {
+!           if (fixP->fx_r_type == BFD_RELOC_ARM_PCREL_BRANCH
+!               || fixP->fx_r_type == BFD_RELOC_THUMB_PCREL_BRANCH23)
+              value = 0;
+            else
+              value += md_pcrel_from (fixP);
+
+
+Please do not reply to this message. To add notes to the case follow the following link:
+http://support.cygnus.com/websupport/clearexp_cgi/case.htm?case.id_number=101420
+Sub Case:=101420-1

@@ -1,0 +1,244 @@
+Author:  Catherine Moore <clm@cygnus.com> at symb-internet
+Date:    10/05/99  14:17
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+CC: clm@cygnus.com at SYMB-INTERNET
+Subject: Re: Re[2]: State of 100627 (was Re: CR 100844-CR-1)  
+------------------------------- Message Contents -------------------------------
+: What I get now is
+
+: /epoc32/gcc/bin/arm-epoc-pe-ld: target epoc-pei-arm-little not found
+
+: /epoc32/gcc/bin/arm-epoc-pe-ld --verbose  reports
+: OUTPUT_FORMAT(epoc-pei-arm-little)
+
+  Hi William,
+
+    This version of the patch works for me and hopefully it will work for you,
+    too.  As usual please let me know how it goes.
+
+  Catherine Moore
+  clm@cygnus.com
+
+
+Index: bfd/bfd-in.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/bfd-in.h,v
+retrieving revision 1.142
+diff -p -r1.142 bfd-in.h
+*** bfd-in.h        1998/07/22 20:58:50        1.142
+--- bfd-in.h        1999/05/10 21:11:00
+*************** extern boolean bfd_coff_set_symbol_class
+*** 699,710 ****
+--- 699,719 ----
+    PARAMS ((bfd *, struct symbol_cache_entry *, unsigned int));
+  
+  /* ARM Interworking support.  Called from linker.  */
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_allocate_interworking_sections
+    PARAMS ((struct bfd_link_info *));
+  
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_process_before_allocation
+    PARAMS ((bfd *, struct bfd_link_info *, int));
+  
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_get_bfd_for_interworking
+    PARAMS ((bfd *, struct bfd_link_info *));
+  
+Index: bfd/bfd-in2.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/bfd-in2.h,v
+retrieving revision 1.293.2.1
+diff -p -r1.293.2.1 bfd-in2.h
+*** bfd-in2.h        1998/08/16 00:11:22        1.293.2.1
+--- bfd-in2.h        1999/05/10 21:11:18
+*************** extern boolean bfd_coff_set_symbol_class
+*** 699,710 ****
+--- 699,719 ----
+    PARAMS ((bfd *, struct symbol_cache_entry *, unsigned int));
+  
+  /* ARM Interworking support.  Called from linker.  */
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_allocate_interworking_sections
+    PARAMS ((struct bfd_link_info *));
+  
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_process_before_allocation
+    PARAMS ((bfd *, struct bfd_link_info *, int));
+  
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  extern boolean bfd_arm_get_bfd_for_interworking
+    PARAMS ((bfd *, struct bfd_link_info *));
+  
+Index: bfd/coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.5
+diff -p -r1.54.20.5 coff-arm.c
+*** coff-arm.c        1999/05/05 21:22:07        1.54.20.5
+--- coff-arm.c        1999/05/10 21:11:31
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1618,1624 ****
+    return true;
+  }
+  
+! #ifndef COFF_WITH_PE
+  boolean
+  bfd_arm_allocate_interworking_sections (info) 
+       struct bfd_link_info * info;
+--- 1618,1626 ----
+    return true;
+  }
+  
+! #ifdef COFF_IMAGE_WITH_PE
+! static
+! #endif
+  boolean
+  bfd_arm_allocate_interworking_sections (info) 
+       struct bfd_link_info * info;
+*************** record_thumb_to_arm_glue (info, h)
+*** 1805,1810 ****
+--- 1807,1815 ----
+  /* Select a BFD to be used to hold the sections used by the glue code.
+     This function is called from the linker scripts in ld/emultempl/
+     {armcoff/pe}.em  */
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  boolean
+  bfd_arm_get_bfd_for_interworking (abfd, info)
+       bfd *                     abfd;
+*************** bfd_arm_get_bfd_for_interworking (abfd, 
+*** 1860,1865 ****
+--- 1865,1873 ----
+    return true;
+  }
+  
++ #ifdef COFF_IMAGE_WITH_PE
++ static
++ #endif
+  boolean
+  bfd_arm_process_before_allocation (abfd, info, support_old_code)
+       bfd *                   abfd;
+*************** bfd_arm_process_before_allocation (abfd,
+*** 1966,1973 ****
+  
+    return true;
+  }
+- 
+- #endif /* ! COFF_WITH_PE */
+  
+  #define coff_bfd_reloc_type_lookup                 coff_arm_reloc_type_lookup
+  #define coff_relocate_section                         
+coff_arm_relocate_section
+--- 1974,1979 ----
+Index: bfd/configure
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure,v
+retrieving revision 1.173.4.2.2.2
+diff -p -r1.173.4.2.2.2 configure
+*** configure        1999/03/31 14:54:28        1.173.4.2.2.2
+--- configure        1999/05/10 21:11:59
+*************** do
+*** 4464,4471 ****
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo" ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+--- 4464,4471 ----
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+Index: bfd/configure.in
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/configure.in,v
+retrieving revision 1.310.4.2.2.2
+diff -p -r1.310.4.2.2.2 configure.in
+*** configure.in        1999/03/31 14:54:25        1.310.4.2.2.2
+--- configure.in        1999/05/10 21:12:06
+*************** do
+*** 404,411 ****
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo" ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo coff-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+--- 404,411 ----
+      a_out_adobe_vec)                tb="$tb aout-adobe.lo aout32.lo" ;;
+      armcoff_little_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+      armcoff_big_vec)                tb="$tb coff-arm.lo cofflink.lo " ;;
+!     armpe_little_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+!     armpe_big_vec)                tb="$tb pe-arm.lo cofflink.lo " ;;
+      armpei_little_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      armpei_big_vec)                tb="$tb pei-arm.lo cofflink.lo " ;;
+      arm_epoc_pe_little_vec)        tb="$tb epoc-pe-arm.lo cofflink.lo " ;;
+Index: ld/emultempl/pe.em
+===================================================================
+RCS file: /cvs/cvsfiles/devo/ld/emultempl/pe.em,v
+retrieving revision 1.37.22.1
+diff -p -r1.37.22.1 pe.em
+*** pe.em        1998/11/24 00:07:26        1.37.22.1
+--- pe.em        1999/05/10 21:12:13
+*************** gld_${EMULATION_NAME}_after_open ()
+*** 461,467 ****
+    pe_data (output_bfd)->pe_opthdr = pe;
+    pe_data (output_bfd)->dll = init[DLLOFF].value;
+  
+! #ifdef TARGET_IS_armpe
+    {
+      /* Find a BFD that can hold the interworking stubs.  */
+      LANG_FOR_EACH_INPUT_STATEMENT (is)
+--- 461,467 ----
+    pe_data (output_bfd)->pe_opthdr = pe;
+    pe_data (output_bfd)->dll = init[DLLOFF].value;
+  
+! #if defined(TARGET_IS_armpe) || defined(TARGET_IS_arm_epoc_pe)
+    {
+      /* Find a BFD that can hold the interworking stubs.  */
+      LANG_FOR_EACH_INPUT_STATEMENT (is)
+*************** gld_${EMULATION_NAME}_before_allocation(
+*** 493,499 ****
+    ppc_allocate_toc_section (&link_info);
+  #endif /* TARGET_IS_ppcpe */
+  
+! #ifdef TARGET_IS_armpe
+    /* FIXME: we should be able to set the size of the interworking stub
+       section.
+  
+--- 493,499 ----
+    ppc_allocate_toc_section (&link_info);
+  #endif /* TARGET_IS_ppcpe */
+  
+! #if defined(TARGET_IS_armpe) || defined(TARGET_IS_arm_epoc_pe)
+    /* FIXME: we should be able to set the size of the interworking stub
+       section.
+  
+

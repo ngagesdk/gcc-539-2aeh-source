@@ -1,0 +1,127 @@
+Author:  Dennis May at ~psion_software4
+Date:    02/09/99  10:00
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Re: CR 101833-CR-1 
+------------------------------- Message Contents -------------------------------
+     
+
+
+______________________________ Forward Header __________________________________
+Subject: Re: CR 101833-CR-1 
+Author:  Nick Clifton <nickc@cygnus.com> at symb-internet
+Date:    26/08/99 14:23
+
+
+Hi Dennis,
+     
+:      The argument marshalling bug (101833) seems to have resurfaced. I have 
+:      attached a zip containing eikclbd.ii. If you compile this with our 
+:      latest version of thumb-epoc-pe-gcc (with -O flag), including all 
+:      supplied patches, you get eikclbd.s. The function call at line 20524 
+:      in eikclbd.ii is incorrectly compiled. The error is at line 908 in 
+:      eikclbd.s - having loaded the third argument into r3, the compiler 
+:      then proceeds to use r3 for virtual function dispatch.
+     
+Darn.
+     
+OK, try this patch.  This time it will work and nobody will have to be 
+nailed to anything.
+     
+Cheers
+        Nick
+     
+Index: thumb.md
+=================================================================== 
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11.12.1
+diff -p -r1.11.12.1 thumb.md
+*** thumb.md        1999/08/26 05:26:45        1.11.12.1 
+--- thumb.md        1999/08/26 13:20:23
+***************
+*** 1050,1056 ****
+    "")
+     
+  (define_insn "*call_indirect"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "l*r"))
+           (match_operand 1 "" ""))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%0"
+--- 1050,1056 ----
+    "")
+     
+  (define_insn "*call_indirect"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "c*r"))
+           (match_operand 1 "" ""))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%0"
+***************
+*** 1061,1067 ****
+  ;; would switch back into ARM mode...
+     
+  (define_insn "*call_indirect_interwork"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "l*r"))
+           (match_operand 1 "" ""))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%0"
+--- 1061,1067 ----
+  ;; would switch back into ARM mode...
+     
+  (define_insn "*call_indirect_interwork"
+!   [(call (mem:SI (match_operand:SI 0 "register_operand" "c*r"))
+           (match_operand 1 "" ""))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%0"
+***************
+*** 1076,1082 ****
+     
+  (define_insn "*call_value_indirect"
+    [(set (match_operand 0 "" "=l")
+!         (call (mem:SI (match_operand:SI 1 "register_operand" "l*r"))
+                (match_operand 2 "" "")))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%1"
+--- 1076,1082 ----
+     
+  (define_insn "*call_value_indirect"
+    [(set (match_operand 0 "" "=l")
+!         (call (mem:SI (match_operand:SI 1 "register_operand" "c*r"))
+                (match_operand 2 "" "")))]
+    "! TARGET_CALLER_INTERWORKING"
+    "bl\\t%__call_via_%1"
+***************
+*** 1085,1091 ****
+     
+  (define_insn "*call_value_indirect_interwork"
+    [(set (match_operand 0 "" "=l")
+!         (call (mem:SI (match_operand:SI 1 "register_operand" "l*r"))
+                (match_operand 2 "" "")))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%1"
+--- 1085,1091 ----
+     
+  (define_insn "*call_value_indirect_interwork"
+    [(set (match_operand 0 "" "=l")
+!         (call (mem:SI (match_operand:SI 1 "register_operand" "c*r"))
+                (match_operand 2 "" "")))]
+    "TARGET_CALLER_INTERWORKING"
+    "bl\\t%__interwork_call_via_%1"
+     
+Index: thumb.h
+=================================================================== 
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.h,v
+retrieving revision 1.15.14.1
+diff -p -r1.15.14.1 thumb.h
+*** thumb.h        1999/08/26 05:26:44        1.15.14.1 
+--- thumb.h        1999/08/26 13:20:23
+*************** enum reg_class
+*** 534,539 ****
+--- 534,540 ----
+     
+  #define REG_CLASS_FROM_LETTER(C) \
+    ((C) == 'l' ? LO_REGS                \
++    : (C) == 'c' ? NONARG_LO_REGS        \
+     : (C) == 'h' ? HI_REGS        \
+     : (C) == 'b' ? BASE_REGS        \
+     : (C) == 'k' ? STACK_REG        \
+     

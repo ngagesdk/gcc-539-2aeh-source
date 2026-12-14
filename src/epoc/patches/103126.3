@@ -1,0 +1,42 @@
+Hi William Roberts,
+
+Here is the revised patch for case 1031216-CR-1. I have run our complete
+regressions and your testcase and everything is fine. Please let me know
+if this patch is fine or not.
+
+Thanks
+Chandra
+
+
+        * config/arm/thumb.md: Changed the definition of "cmpsi_insn"
+        to check for constant before shifting.
+
+Index: thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/Attic/thumb.md,v
+retrieving revision 1.11.12.6
+diff -p -r1.11.12.6 thumb.md
+*** thumb.md	2000/02/18 16:49:55	1.11.12.6
+--- thumb.md	2000/04/11 19:07:42
+***************
+*** 882,893 ****
+--- 882,897 ----
+      case HImode:
+        if (REGNO (operands[0]) > 7)
+          break;
++       if (GET_CODE (operands[1]) != CONST_INT)
++         break;
+        output_asm_insn (\"lsl\\t%0, %0, #16\", operands);
+        output_asm_insn (\"asr\\t%0, %0, #16\", operands);
+        break;
+
+      case QImode:
+        if (REGNO (operands[0]) > 7)
++         break;
++       if (GET_CODE (operands[1]) != CONST_INT)
+          break;
+        output_asm_insn (\"lsl\\t%0, %0, #24\", operands);
+        output_asm_insn (\"asr\\t%0, %0, #24\", operands);
+
+
+

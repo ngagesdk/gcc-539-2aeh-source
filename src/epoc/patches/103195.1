@@ -1,0 +1,68 @@
+Hi William,
+
+  Hmm this is a tricky one.  It seems that the code to determine if a
+  far jump is eing used inside a function is being triggered too soon,
+  which means that the compiler thinks that the linkregister will be
+  saved into the stack frame, when in fact it isn't.  (Resulting in an
+  off-by-4 on all stack rame accesses, as you noticed).
+
+  Try applying the patch below and let me know what happens.
+
+Cheers
+	Nick
+
+
+Fri Feb 18 14:39:42 2000  Nick Clifton  <nickc@cygnus.com>
+
+	* final.c (insn_lengths): Allow to be exported.
+	* thumb.c (far_jump_used_p): Do not try to detect far jumps
+	until the insn lengths have been calculated.
+
+Index: final.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/final.c,v
+retrieving revision 1.155.12.1
+diff -p -r1.155.12.1 final.c
+*** final.c	1998/09/21 08:18:51	1.155.12.1
+--- final.c	2000/02/18 22:35:58
+*************** dbr_sequence_length ()
+*** 661,667 ****
+  /* Arrays for insn lengths, and addresses.  The latter is referenced by
+     `insn_current_length'.  */
+
+! static short *insn_lengths;
+  int *insn_addresses;
+
+  /* Address of insn being processed.  Used by `insn_current_length'.  */
+--- 661,667 ----
+  /* Arrays for insn lengths, and addresses.  The latter is referenced by
+     `insn_current_length'.  */
+
+! short *insn_lengths;
+  int *insn_addresses;
+
+  /* Address of insn being processed.  Used by `insn_current_length'.  */
+
+Index: config/arm/thumb.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.c,v
+retrieving revision 1.13.8.1.2.2
+diff -p -r1.13.8.1.2.2 thumb.c
+*** thumb.c	1999/04/14 02:25:22	1.13.8.1.2.2
+--- thumb.c	2000/02/18 22:35:58
+*************** thumb_pushpop (f, mask, push)
+*** 1024,1030 ****
+--- 1024,1036 ----
+  int
+  far_jump_used_p (void)
+  {
++   extern short * insn_lengths;
+    rtx insn;
++
++   /* We cannot tell if far jumps are used until the insn lengths
++      have actually been calculated.  */
++   if (insn_lengths == NULL)
++     return 0;
+
+    for (insn = get_insns (); insn; insn = NEXT_INSN (insn))
+      {

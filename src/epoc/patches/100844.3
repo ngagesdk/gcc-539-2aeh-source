@@ -1,0 +1,112 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    05/05/99  19:11
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+TO: william.roberts@symbian.com at SYMB-INTERNET
+CC: clm.echristo@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+Subject: CR 100844-CR-3 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  Here is a new patch that:
+
+     1) reverts the dlltool handling of thumb .edata
+
+  and
+
+     2) changes the linker to check for ARM_RVA32 relocations
+        that reference thumb functions.  For these relocations,
+        the thumb function address will be address | 1.
+
+  Hopefully this patch will meet with satisfaction.  Please let me
+  know how it goes.  
+
+  Catherine Moore
+  clm@cygnus.com
+
+  PS -- This patch was generated against the psion branch.  It should
+  apply cleanly.
+
+Index: dlltool.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/binutils/dlltool.c,v
+retrieving revision 1.56.20.3
+diff -p -r1.56.20.3 dlltool.c
+*** dlltool.c   1999/05/05 20:43:14     1.56.20.3
+--- dlltool.c   1999/05/05 21:17:35
+*************** gen_exp_file ()
+*** 1384,1397 ****
+                  i++;
+                }
+            }
+!           if (machine == MTHUMB)
+!           fprintf (f, "\t%s%s%s+1%s\t%s %d\n", ASM_RVA_BEFORE,
+!                      ASM_PREFIX,
+!                    exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+!           else
+!           fprintf (f, "\t%s%s%s%s\t%s %d\n", ASM_RVA_BEFORE,
+!                      ASM_PREFIX,
+!                    exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+          i++;
+        }
+  
+--- 1384,1392 ----
+                  i++;
+                }
+            }
+!         fprintf (f, "\t%s%s%s%s\t%s %d\n", ASM_RVA_BEFORE,
+!                    ASM_PREFIX,
+!                  exp->internal_name, ASM_RVA_AFTER, ASM_C, exp->ordinal);
+          i++;
+        }
+  
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.4
+diff -p -r1.54.20.4 coff-arm.c
+*** coff-arm.c  1999/04/18 01:51:23     1.54.20.4
+--- coff-arm.c  1999/05/05 21:18:05
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1545,1551 ****
+         Probably not, but it works, and if it works it don't need fixing!  nickc@cygnus.com */
+        /* Only perform this fix during the final link, not a relocatable link. nickc@cygnus.com  */
+        if (! info->relocateable
+!         && rel->r_type == ARM_32)
+        {
+          /* Determine if we need to set the bottom bit of a relocated address
+             because the address is the address of a Thumb code symbol.  */
+--- 1545,1551 ----
+         Probably not, but it works, and if it works it don't need fixing!  nickc@cygnus.com */
+        /* Only perform this fix during the final link, not a relocatable link. nickc@cygnus.com  */
+        if (! info->relocateable
+!         && (rel->r_type == ARM_32 || rel->r_type == ARM_RVA32))
+        {
+          /* Determine if we need to set the bottom bit of a relocated address
+             because the address is the address of a Thumb code symbol.  */
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.4
+diff -p -r1.54.20.4 coff-arm.c
+*** coff-arm.c  1999/04/18 01:51:23     1.54.20.4
+--- coff-arm.c  1999/05/05 21:20:40
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1545,1551 ****
+         Probably not, but it works, and if it works it don't need fixing!  nickc@cygnus.com */
+        /* Only perform this fix during the final link, not a relocatable link. nickc@cygnus.com  */
+        if (! info->relocateable
+!         && rel->r_type == ARM_32)
+        {
+          /* Determine if we need to set the bottom bit of a relocated address
+             because the address is the address of a Thumb code symbol.  */
+--- 1545,1551 ----
+         Probably not, but it works, and if it works it don't need fixing!  nickc@cygnus.com */
+        /* Only perform this fix during the final link, not a relocatable link. nickc@cygnus.com  */
+        if (! info->relocateable
+!         && (rel->r_type == ARM_32 || rel->r_type == ARM_RVA32))
+        {
+          /* Determine if we need to set the bottom bit of a relocated address
+             because the address is the address of a Thumb code symbol.  */
+

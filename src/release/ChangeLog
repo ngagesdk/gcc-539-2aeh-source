@@ -1,0 +1,123 @@
+Sun Mar  2 23:08:22 1997  Fred Fish  <fnf@cygnus.com>
+
+	* Makefile.in (SHELL): Use defined value to run shell scripts.
+
+Wed Sep 20 13:39:08 1995  Ian Lance Taylor  <ian@cygnus.com>
+
+	* Makefile.in (maintainer-clean): New synonym for realclean.
+
+Fri Feb 10 09:55:35 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Build-A-Release-in: Don't be nice when compressing tarballs.
+	  ($(reldir)/.$(tree)-clean): a more complicated symbolic mode
+	  allows us to use one recursive chmod instead of three.
+
+Thu Feb  9 14:11:31 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Build-A-Release-in ($(gendir)/install.texi): removed target, the
+	  install documents are no longer generated on a per-target basis.
+	  (generated-files): don't depend on $(gendir)/install.texi.
+
+Fri Feb  3 11:56:36 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* README: describe new toplevel makefile targets.
+
+Thu Jan 19 16:54:42 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Pack-A-Progressive-in: get Install from ${RELDIR}/${target}, and
+	  make sure that it is there before starting to write tape.
+
+Wed Jan 18 14:39:58 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Build-A-Release-in: build compressed tar file for source-vault
+	  target.
+
+Mon Jan 16 11:13:50 1995  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Makefile.in (GENFILE): Added $(srcdir)/subst-relinfo and
+	  corrected release-info dependencies.
+
+Wed Dec 14 16:24:57 1994  J.T. Conklin  <jtc@rtl.cygnus.com>
+
+	* Pack-A-Progressive-in: Use conv=sync when dd'ing out tapes.
+	* Pack-DAT-in: likewise.
+	* Pack-src: likewise.
+
+Mon Sep 26 15:28:35 1994  J.T. Conklin  (jtc@rtl.cygnus.com)
+	
+	* Build-A-Release-in: Add h flag to tar so that symlinks are
+	  followed.
+
+	* blockit.c: Removed.
+
+	* Build-A-Release-in: The source-vault target creates a compressed
+	  tar images of sources and executables.  These are used by
+	  Pack-A-Progressive and Pack-DAT when writing tapes.
+
+	* Pack-A-Progressive-in: Now writes three hunks to a tape: the
+	  Install script, the executables, and the sources.  Output is
+	  written with `dd ... of=${tape} obs=${BLOCKSIZE}' instead of
+	  with the blockit program.  Dumps compressed tar files to tape
+	  for executable and source hunks.
+	* Pack-DAT-in: Likewise.
+
+Wed Sep 28 11:40:06 1994  J.T. Conklin  (jtc@rtl.cygnus.com)
+
+	* Makefile.in: Don't build 8dot3.
+
+	* 8dot3.c, 8dot3all, README.DOS, _setenv.bat, build-go32.sh,
+	  crossconfig.sh, crossmake.sh, ddosrel.sh, diskdirs.awk,
+	  disking.awk, dos_disking_procedure, dosrelease.sh, fixdupes.sh,
+	  fixperms, gdtools, gendisks.sh, getinst, go32disk.sh, make8.3,
+	  makefloppy, mcopy-r.sh, mcopy-rall.sh, mkdosrel, new_cc1plus,
+	  packdisks, plusplusdie.sh, send-pr.txt, workdir: Removed, the
+	  new dos disking tools live in ~/dosrel.
+
+Thu Sep  8 20:01:44 1994  Ian Lance Taylor  (ian@sanguine.cygnus.com)
+
+	* Makefile.in (distclean, realclean): Separate from clean and
+	mostlyclean.  Remove Makefile and config.status.
+
+Fri Jul 15 16:08:53 1994   Jason Molenda (crash@sendai.cygnus.com)
+
+	* PE-in: removed.   PP works just fine.
+        * Pack-Exa: removed.  Pack-A-Progressive works just fine.
+
+Tue Jun 28 11:28:51 1994   Jason Molenda (crash@sendai.cygnus.com)
+
+	* blockit.c: added.
+
+	* Pack-Exa: added.
+
+	* Pack-src: added.
+
+	* Pack-DAT-in: 
+	* Pack-A-Progressive-in: stop compiling blockit.c at run-time,
+	add wait after writing a tape, eliminate stupid mt command.
+
+Thu Apr 14 09:58:14 1994  Jason Molenda  (crash@sendai.cygnus.com)
+
+	* Pack-DAT-in: HPUX mt doesn't understand `asf 0' - use `rewind'.
+
+Wed Mar 23 17:28:36 1994  Jason Molenda  (crash@sendai.cygnus.com)
+
+	* PP-in:
+	* PE-in:
+	* PD-in:  add help message, make it so you always select tape device
+
+Tue Oct 26 17:03:46 1993  K. Richard Pixley  (rich@sendai.cygnus.com)
+
+	* Build-A-Release-in: break the "find . -name CVS -rm" line into a
+	  macro.  At some times, we use a different command to clean up a
+	  source tree.
+
+	* vault-install-in: add -w to the make line.
+
+	* Makefile.in: generated files depend on release-info.
+
+Thu Jun  3 00:38:55 1993  david d `zoo' zuhn  (zoo at cirdan.cygnus.com)
+
+	* Pack-A-Progressive-in: add COPYING and COPYING.LIB to tapes
+
+	* Build-A-Release-in: fix typo
+

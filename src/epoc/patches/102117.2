@@ -1,0 +1,71 @@
+> From: <William.Roberts@symbian.com>
+> Date: Thu, 7 Oct 1999 19:10:11 +0100
+>
+> <br><font size=2 face="sans-serif">Andrew,</font>
+> <br>
+> <br><font size=2 face="sans-serif">The patch doesn't work on our source. Our code is in a branch from 98r2, and the line beginning &quot;We don't know its life-span&quot; is line 786 in my source file (attached).</font>
+> <br>
+> <br>
+> <br>
+> <br><font size=2 face="sans-serif">Please could you review your change for suitability in our source, and arrange to supply a branch from our version of loop.c</font>
+
+Strange.  I did, of course, apply the patch to your branch and there
+were no problems.  Perhaps there's a problem with the version of patch
+that you're using.  Anyway, here's a patch between the file loop.c
+that you sent and the one that I tested with.
+
+Please send me the loop.c.rej file, so that I can see what failed.
+
+Thanks,
+Andrew.
+
+
+*** /home/aph/tmp/loop.c	Fri Oct  8 11:31:04 1999
+--- ./loop.c	Thu Oct  7 17:43:03 1999
+*************** scan_loop (loop_start, end, nregs, unrol
+*** 787,803 ****
+  	  if (REGNO (SET_DEST (set)) >= max_reg_before_loop)
+  	    ;
+! 	  /* In order to move a register, we need to have one of three cases:
+! 	     (1) it is used only in the same basic block as the set
+! 	     (2) it is not a user variable and it is not used in the
+! 	         exit test (this can cause the variable to be used
+! 		 before it is set just like a user-variable).
+! 	     (3) the set is guaranteed to be executed once the loop starts,
+! 	         and the reg is not used until after that.  */
+! 	  else if (! ((! maybe_never
+! 		       && ! loop_reg_used_before_p (set, p, loop_start,
+! 						    scan_start, end))
+! 		      || (! REG_USERVAR_P (SET_DEST (set))
+! 			  && ! REG_LOOP_TEST_P (SET_DEST (set)))
+! 		      || reg_in_basic_block_p (p, SET_DEST (set))))
+  	    ;
+  	  else if ((tem = invariant_p (src))
+--- 787,812 ----
+  	  if (REGNO (SET_DEST (set)) >= max_reg_before_loop)
+  	    ;
+! 	  else if (/* The register is used in basic blocks other
+! 		      than the one where it is set (meaning that
+! 		      something after this point in the loop might
+! 		      depend on its value before the set).  */
+! 		   ! reg_in_basic_block_p (p, SET_DEST (set))
+! 		   /* And the set is not guaranteed to be executed one
+! 		      the loop starts, or the value before the set is
+! 		      needed before the set occurs...
+!
+! 		      ??? Note we have quadratic behaviour here, mitigated
+! 		      by the fact that the previous test will often fail for
+! 		      large loops.  Rather than re-scanning the entire loop
+! 		      each time for register usage, we should build tables
+! 		      of the register usage and use them here instead.  */
+! 		   && (maybe_never
+! 		       || loop_reg_used_before_p (set, p, loop_start,
+! 						  scan_start, end)))
+! 	    /* It is unsafe to move the set.
+!
+! 	       This code used to consider it OK to move a set of a variable
+! 	       which was not created by the user and not used in an exit test.
+! 	       That behavior is incorrect and was removed.  */
+  	    ;
+  	  else if ((tem = invariant_p (src))
+

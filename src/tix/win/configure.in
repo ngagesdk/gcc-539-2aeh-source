@@ -1,0 +1,35 @@
+dnl This whole file is CYGNUS LOCAL
+
+AC_INIT(../generic/tixInit.c)
+
+AC_PROG_CC
+AC_OBJEXT
+NM=${NM-nm}
+AC_SUBST(NM)
+AS=${AS-as}
+AC_SUBST(AS)
+LD=${LD-ld}
+AC_SUBST(LD)
+DLLTOOL=${DLLTOOL-dlltool}
+AC_SUBST(DLLTOOL)
+WINDRES=${WINDRES-windres}
+AC_SUBST(WINDRES)
+AC_PROG_INSTALL
+
+. ../../tcl/unix/tclConfig.sh
+TCL_VER=${TCL_VERSION}
+AC_SUBST(TCL_VER)
+
+if test -d tcl${TCL_VERSION}; then
+  true
+else
+  mkdir tcl${TCL_VERSION}
+fi
+
+SRC_DIR=`cd ${srcdir}/..; pwd`
+AC_SUBST(SRC_DIR)
+
+TIX_VERSION=4.1
+AC_SUBST(TIX_VERSION)
+
+AC_OUTPUT(Makefile)

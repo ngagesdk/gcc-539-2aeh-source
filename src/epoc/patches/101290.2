@@ -1,0 +1,140 @@
+Author:  <nickc@cygnus.com> at symb-internet
+Date:    17/06/99  03:20
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+Subject: Case 101290-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+: With the new code, we get a default that claims to be armv4, not armv4t as we
+: expected from the arm7tdmi default.
+:
+:The resulting objdump output shows that foo.o is armv4 and fooi.o is armv4t because of 
+: the explicit -mthumb-interwork flag.
+
+Actually you are getting armv4t code.  It is just that the assembler is not 
+marking it as such.
+
+: Interestingly, the gcc -v output for the foo.o compilation shows that cpp is 
+invoked with 
+:
+:        -D__ARM_ARCH_4T__ -D__APCS_32__ 
+:
+: but there is no -mapcs-32 flag on the cc1plus sub-command.
+
+There is no need to pass -mapcs-32.  -mapcs-32 is enabled by default.  This is 
+because epoc-pe.h defines TARGET_DEFAULT to include ARM_FLAG_APCS_32.
+
+: While you are pondering this, it's probably worth knowing that we really want 
+:
+:        gcc -c foo.cpp
+:
+: to be equivalent to
+:
+:        gcc -c foo.cpp -march=armv4t -mapcs-32 -mthumb-interwork
+:
+: so that the default behaviour is our preferred binary standard. 
+
+Applying this patch will do this (however this patch is overriden by the main 
+patch below):
+
+Index: epoc-pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/epoc-pe.h,v
+retrieving revision 1.2.2.1
+diff -p -r1.2.2.1 epoc-pe.h
+*** epoc-pe.h        1999/03/31 15:01:50        1.2.2.1
+--- epoc-pe.h        1999/06/17 08:28:27
+*************** Boston, MA 02111-1307, USA.  */
+*** 46,49 ****
+  #define CC1_SPEC "-fno-leading-underscore -fvtable-thunks 
+%{!DIN_GCC:-fno-rtti} %{!DIN_GCC:-fno-exceptions} -fcheck-new"
+  
+  #undef  TARGET_DEFAULT
+! #define TARGET_DEFAULT (ARM_FLAG_SOFT_FLOAT + ARM_FLAG_APCS_32)
+--- 46,49 ----
+  #define CC1_SPEC "-fno-leading-underscore -fvtable-thunks 
+%{!DIN_GCC:-fno-rtti} %{!DIN_GCC:-fno-exceptions} -fcheck-new"
+  
+  #undef  TARGET_DEFAULT
+! #define TARGET_DEFAULT (ARM_FLAG_SOFT_FLOAT + ARM_FLAG_APCS_32 + 
+ARM_FLAG_THUMB)
+
+
+: Probably easy, but we also want to be able to say
+:
+:        gcc -c foo.cpp -march=-armv4
+: 
+: and remove the default -mthumb-interwork. As ever, we are prepared to specify 
+things 
+: on the command line where necessary (e.g. we'd be happy with 
+-mnothumb-interwork if : it existed), 
+
+It does exist and it does work.
+
+: but we can't tolerate a schizophrenic "gcc" which does different things in 
+each of the 
+: subprocesses.
+
+This patch should fix up the confusion between cc1, gcc and asm.  You should 
+also be able to see all the default command line switches appearing when you use
+the -v option now.  The patch will also cope with specifying -march=armv4 to 
+turn off interworking - BUT - I have not been able to make it work if you use 
+-mcpu=arm7 instead.  Is this a problem ?
+
+Please try this patch and tell me if it works for you.
+
+Cheers
+   Nick
+
+Index: epoc-pe.h
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/epoc-pe.h,v
+retrieving revision 1.2.2.1
+diff -p -r1.2.2.1 epoc-pe.h
+*** epoc-pe.h        1999/03/31 15:01:50        1.2.2.1
+--- epoc-pe.h        1999/06/17 10:17:40
+*************** Boston, MA 02111-1307, USA.  */
+*** 43,49 ****
+  #define TARGET_VERSION        fputs (" (ARM/EPOC/PE)", stderr);
+  
+  #undef  CC1_SPEC
+! #define CC1_SPEC "-fno-leading-underscore -fvtable-thunks %{!DIN_GCC:-fno-rtti} %{!DIN_GCC:-fno-exceptions} -fcheck-new"
+  
+! #undef  TARGET_DEFAULT
+! #define TARGET_DEFAULT (ARM_FLAG_SOFT_FLOAT + ARM_FLAG_APCS_32)
+--- 43,67 ----
+  #define TARGET_VERSION        fputs (" (ARM/EPOC/PE)", stderr);
+  
+  #undef  CC1_SPEC
+! #define CC1_SPEC "\
+! -fno-leading-underscore \
+! -fvtable-thunks \
+! %{!DIN_GCC:-fno-rtti} \
+! %{!DIN_GCC:-fno-exceptions} \
+! -fcheck-new \
+! -mapcs-32 \
+! %{!march=*:-mthumb-interwork} \
+! -march=armv4t \
+! -msoft-float \
+! "
+  
+! #undef  ASM_SPEC
+! #define ASM_SPEC "\
+! %{mbig-endian:-EB} \
+! %{mthumb-interwork:-mthumb-interwork} \
+! %{mcpu=*:-m%*} \
+! %{march=*:-m%*} \
+! %{mapcs-*:-mapcs-%*} \
+! %{!march=*:-marmv4t} \
+! %{!march=*:-mthumb-interwork} \
+! "
+
+
+
+
+Please do not reply to this message. To add notes to the case follow the 
+following link:
+http://support.cygnus.com/websupport/clearexp_cgi/case.htm?case.id_number=101329
+Sub Case:=101290-1
+

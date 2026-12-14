@@ -1,0 +1,104 @@
+Author:  <clm@cygnus.com> at symb-internet
+Date:    25/05/99  11:49
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: clm@cygnus.com at SYMB-INTERNET
+CC: noer@cygnus.com at SYMB-INTERNET
+CC: echristo@cygnus.com at SYMB-INTERNET
+Subject: CR 100552-990318-CR-1 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+   Okay here's the patch.  Hopefully, this will do it.  I chose
+   to keep the base relocation generation separate as we would
+   still need to identify the places in the code where an
+   absolute address is written.
+
+Catherine Moore
+clm@cygnus.com
+
+Index: coff-arm.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/bfd/coff-arm.c,v
+retrieving revision 1.54.20.7
+diff -p -r1.54.20.7 coff-arm.c
+*** coff-arm.c  1999/05/19 17:20:36     1.54.20.7
+--- coff-arm.c  1999/05/25 18:48:44
+*************** static const insn32 a2t1_ldr_insn       
+*** 934,941 ****
+  static const insn32 a2t2_bx_r12_insn    = 0xe12fff1c;
+  static const insn32 a2t3_func_addr_insn = 0x00000001;
+  
+- #define A2T3_OFFSET 8
+- 
+  /*
+     Thumb->ARM:                                Thumb->(non-interworking aware) ARM
+  
+--- 934,939 ----
+*************** static const insn16 t2a1_bx_pc_insn = 0x
+*** 959,966 ****
+  static const insn16 t2a2_noop_insn  = 0x46c0;
+  static const insn32 t2a3_b_insn     = 0xea000000;
+  
+- #define T2A3_OFFSET 8
+- 
+  static const insn16 t2a1_push_insn  = 0xb540;
+  static const insn16 t2a2_ldr_insn   = 0x4e03;
+  static const insn16 t2a3_mov_insn   = 0x46fe;
+--- 957,962 ----
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1220,1226 ****
+  
+                            if (info->base_file)
+                              arm_emit_base_file_entry (info, output_bfd, s, 
+!                                                             my_offset + A2T3_OFFSET);
+  
+                        }
+  
+--- 1216,1222 ----
+  
+                            if (info->base_file)
+                              arm_emit_base_file_entry (info, output_bfd, s, 
+!                                                             my_offset + 8);
+  
+                        }
+  
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1327,1332 ****
+--- 1323,1331 ----
+                              /* Store the address of the function in the last 
+word of the stub.  */
+                              bfd_put_32 (output_bfd, h_val,
+                                          s->contents + my_offset + 16);
++ 
++                               if (info->base_file)
++                                 arm_emit_base_file_entry (info, output_bfd, s, my_offset + 16);
+                            }
+                          else
+                            {
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1349,1357 ****
+                                          t2a3_b_insn | ((ret_offset >> 2) & 
+0x00FFFFFF),
+                                          s->contents + my_offset + 4);
+  
+-                               if (info->base_file)
+-                                 arm_emit_base_file_entry (info, output_bfd, s,
+-                                                            my_offset + T2A3_OFFSET);
+                            }
+                        }
+  
+--- 1348,1353 ----
+*************** coff_arm_relocate_section (output_bfd, i
+*** 1374,1382 ****
+                                  contents + rel->r_vaddr
+                                  - input_section->vma);
+                      
+-                       if (info->base_file)
+-                         arm_emit_base_file_entry (info, output_bfd, input_section, rel->r_vaddr);
+- 
+                      done = 1;
+                      }
+                  }
+--- 1370,1375 ----
+

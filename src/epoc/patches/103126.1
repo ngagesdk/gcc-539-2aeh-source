@@ -1,0 +1,74 @@
+Hi William Roberts,
+
+Here is the patch which fixes 103126-CR-1 problem. Please let me know
+whether my fix helped you or not.
+
+Thanks
+Chandra
+
+
+
+        * config/arm/thumb.md: Changed the definition of "cmpsi_insn" to
+        generate lsi and asr insns for HImode and QImode.
+
+Index: config/arm/thumb.md
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/config/arm/thumb.md,v
+retrieving revision 1.11.12.5
+retrieving revision 1.11.12.6
+diff -p -r1.11.12.5 -r1.11.12.6
+*** thumb.md	2000/01/28 10:23:11	1.11.12.5
+--- thumb.md	2000/02/18 16:49:55	1.11.12.6
+***************
+*** 870,881 ****
+
+  (define_insn "*cmpsi_insn"
+    [(set (cc0) (compare (match_operand:SI 0 "register_operand" "l,*r,*h")
+! 		       (match_operand:SI 1 "thumb_cmp_operand" "lI,*h,*r")))]
+    ""
+!   "@
+!    cmp\\t%0, %1
+!    cmp\\t%0, %1
+!    cmp\\t%0, %1")
+
+  (define_insn "tstsi"
+    [(set (cc0) (match_operand:SI 0 "register_operand" "l"))]
+--- 870,904 ----
+
+  (define_insn "*cmpsi_insn"
+    [(set (cc0) (compare (match_operand:SI 0 "register_operand" "l,*r,*h")
+!                        (match_operand:SI 1 "thumb_cmp_operand" "lI,*h,*r")))]
+    ""
+!   "*
+!   switch (GET_MODE (insn))
+!     {
+!     case VOIDmode:
+!     case SImode:
+!       break;
+!
+!     case HImode:
+!       if (REGNO (operands[0]) > 7)
+!         break;
+!       output_asm_insn (\"lsl\\t%0, %0, #16\", operands);
+!       output_asm_insn (\"asr\\t%0, %0, #16\", operands);
+!       break;
+!
+!     case QImode:
+!       if (REGNO (operands[0]) > 7)
+!         break;
+!       output_asm_insn (\"lsl\\t%0, %0, #24\", operands);
+!       output_asm_insn (\"asr\\t%0, %0, #24\", operands);
+!       break;
+!
+!     default:
+!       abort ();
+!     }
+!
+!   return \"cmp\\t%0, %1\";"
+! [(set_attr "length" "6")])
+
+  (define_insn "tstsi"
+    [(set (cc0) (match_operand:SI 0 "register_operand" "l"))]
+
+
+

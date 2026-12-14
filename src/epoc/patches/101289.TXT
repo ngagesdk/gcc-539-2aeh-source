@@ -1,0 +1,83 @@
+Author:  Jason Merrill <jason@cygnus.com> at symb-internet
+Date:    27/07/99  16:20
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: crs@cygnus.com at SYMB-INTERNET
+Subject: 101289-CR-1: Incorrect pointer-to-member function handling 
+------------------------------- Message Contents -------------------------------
+Here's a patch to the psion-98r2 release.
+
+1999-07-27  Jason Merrill  <jason@yorick.cygnus.com>
+
+        * typeck.c (build_ptrmemfunc): Calculate delta correctly for
+        virtual functions and MI.
+
+Index: typeck.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/cp/typeck.c,v
+retrieving revision 1.456.8.1
+diff -c -p -r1.456.8.1 typeck.c
+*** typeck.c        1998/09/21 08:04:24        1.456.8.1
+--- typeck.c        1999/07/27 23:17:58
+*************** build_ptrmemfunc (type, pfn, force)
+*** 6444,6449 ****
+--- 6444,6450 ----
+    tree delta2 = integer_zero_node;
+    tree vfield_offset;
+    tree npfn = NULL_TREE;
++   tree orig_class;
+  
+    /* Handle multiple conversions of pointer to member functions.  */
+    if (TYPE_PTRMEMFUNC_P (TREE_TYPE (pfn)))
+*************** build_ptrmemfunc (type, pfn, force)
+*** 6503,6510 ****
+        && comp_target_types (type, TREE_TYPE (pfn), 0) != 1)
+      cp_error ("conversion to `%T' from `%T'", type, TREE_TYPE (pfn));
+  
+    /* Allow pointer to member conversions here.  */
+!   delta = get_delta_difference (TYPE_METHOD_BASETYPE (TREE_TYPE (TREE_TYPE 
+(pfn))),
+                                  TYPE_METHOD_BASETYPE (TREE_TYPE (type)),
+                                  force);
+    delta2 = build_binary_op (PLUS_EXPR, delta2, delta, 1);
+--- 6504,6520 ----
+        && comp_target_types (type, TREE_TYPE (pfn), 0) != 1)
+      cp_error ("conversion to `%T' from `%T'", type, TREE_TYPE (pfn));
+  
++   /* The type that we will convert 'this' to when calling through this PMF.
++      For a virtual function, this is the class where fn was originally
++      defined, and where we get the vtable entry for fn.
++      For a non-virtual function, this is the class where fn is defined.  */
++   if (TREE_CODE (TREE_OPERAND (pfn, 0)) == FUNCTION_DECL)
++     orig_class = DECL_CONTEXT (TREE_OPERAND (pfn, 0));
++   else
++     orig_class = TYPE_METHOD_BASETYPE (TREE_TYPE (TREE_TYPE (pfn)));
++ 
+    /* Allow pointer to member conversions here.  */
+!   delta = get_delta_difference (orig_class,
+                                  TYPE_METHOD_BASETYPE (TREE_TYPE (type)),
+                                  force);
+    delta2 = build_binary_op (PLUS_EXPR, delta2, delta, 1);
+*************** build_ptrmemfunc (type, pfn, force)
+*** 6516,6525 ****
+        && DECL_VINDEX (TREE_OPERAND (pfn, 0)))
+      {
+        /* Find the offset to the vfield pointer in the object.  */
+!       vfield_offset = get_binfo (DECL_CONTEXT (TREE_OPERAND (pfn, 0)),
+!                                  DECL_CLASS_CONTEXT (TREE_OPERAND (pfn, 0)),
+!                                  0);
+!       vfield_offset = get_vfield_offset (vfield_offset);
+        delta2 = size_binop (PLUS_EXPR, vfield_offset, delta2);
+  
+        /* Map everything down one to make room for the null pointer to member. 
+*/
+--- 6526,6532 ----
+        && DECL_VINDEX (TREE_OPERAND (pfn, 0)))
+      {
+        /* Find the offset to the vfield pointer in the object.  */
+!       vfield_offset = get_vfield_offset (TYPE_BINFO (orig_class));
+        delta2 = size_binop (PLUS_EXPR, vfield_offset, delta2);
+  
+        /* Map everything down one to make room for the null pointer to member. 
+*/
+

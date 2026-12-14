@@ -1,0 +1,44 @@
+Author:  <nickc@cygnus.co.uk> at symb-internet
+Date:    23/09/99  11:42
+Priority: Normal
+TO: William Roberts at ~PSION_SOFTWARE1
+CC: crs@cygnus.com at SYMB-INTERNET
+Subject: Bad optimised constant (102142-CR-1) 
+------------------------------- Message Contents -------------------------------
+Hi William,
+
+  Here is a patch to fix this bug.  Please let me know if it works for
+  you.
+
+Cheers
+        Nick
+
+Index: combine.c
+===================================================================
+RCS file: /cvs/cvsfiles/devo/gcc/combine.c,v
+retrieving revision 1.182
+diff -p -r1.182 combine.c
+*** combine.c        1998/07/08 09:42:54        1.182
+--- combine.c        1999/09/23 10:40:24
+*************** simplify_comparison (code, pop0, pop1)
+*** 10313,10320 ****
+                    & ~ (mask >> (INTVAL (XEXP (op0, 1))
+                                  + ! equality_comparison_p))) == 0)
+              {
+!               const_op >>= INTVAL (XEXP (op0, 1));
+!               op1 = GEN_INT (const_op);
+                op0 = XEXP (op0, 0);
+                continue;
+              }
+--- 10313,10322 ----
+                    & ~ (mask >> (INTVAL (XEXP (op0, 1))
+                                  + ! equality_comparison_p))) == 0)
+              {
+!               unsigned HOST_WIDE_INT foo = const_op;
+!               
+!               foo >>= INTVAL (XEXP (op0, 1));
+!               op1 = GEN_INT (foo);
+                op0 = XEXP (op0, 0);
+                continue;
+              }
+

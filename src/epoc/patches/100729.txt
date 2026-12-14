@@ -1,0 +1,16 @@
+Fix for 100729  Can't demangle __thunk_4_Consume__9TConsumerRC6TDesC8
+
+Apply to both src/libiberty/cplus-dem.c and src/gcc/cplus-dem.c
+
+*** cplus-dem.c.prev	Wed May 05 15:20:21 1999
+--- cplus-dem.c	Wed May 05 15:16:16 1999
+***************
+*** 760,765 ****
+--- 760,766 ----
+      {
+        string_delete (work->previous_argument);
+        free ((char*) work->previous_argument);
++       work->previous_argument = NULL;
+      }
+  
+    /* If demangling was successful, ensure that the demangled string is null
